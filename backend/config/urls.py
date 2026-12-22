@@ -17,10 +17,12 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path
+from accounts.views import MeView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/login/", TokenObtainPairView.as_view()),
     path("api/refresh/", TokenRefreshView.as_view()),
+    path("api/me/", MeView.as_view()),
 ]

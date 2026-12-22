@@ -1,3 +1,8 @@
-from django.shortcuts import render
+from rest_framework.generics import RetrieveAPIView
+from .serializers import MeSerializer
 
-# Create your views here.
+class MeView(RetrieveAPIView):
+    serializer_class = MeSerializer
+
+    def get_object(self):
+        return self.request.user

@@ -1,0 +1,13 @@
+# Python
+myenv/
+venv/
+__pycache__/
+*.pyc
+
+# Local data and secrets: never commit these
+db.sqlite3
+.env
+
+# Node
+node_modules/
+dist/
