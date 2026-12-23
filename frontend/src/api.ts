@@ -108,7 +108,7 @@ export function savedUser(): User | null {
 }
 
 // For the login page. A new device knows the name after the first login.
-export const schoolName = () => localStorage.getItem("school") || "School System";
+export const schoolName = () => localStorage.getItem("school") || "Turevia Academy";
 
 // Turns Django's error reply into one sentence a person can read.
 function errorText(data: unknown): string {
