@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { api } from "../api";
 import { homeworkStatus, Marks, PdfButton } from "../homework";
-import type { Homework } from "../types";
+import { Celebration } from "../Streak";
+import type { Homework, Streak } from "../types";
 import { formatDate } from "../useApi";
 import { makePdf } from "./scan";
 import Scanner from "./Scanner";
@@ -11,13 +12,15 @@ const MAX_BYTES = 10 * 1024 * 1024; // the same limit as in Django
 
 type Props = {
   homework: Homework;
+  streak: Streak | null;
+  name: string;
   onUnsaved: (unsaved: boolean) => void;
   onBack: () => void;
   onSaved: () => Promise<void>;
 };
 
 // One assignment: read it, type or scan the answer, hand it in, see the marks.
-export default function Work({ homework: h, onUnsaved, onBack, onSaved }: Props) {
+export default function Work({ homework: h, streak, name, onUnsaved, onBack, onSaved }: Props) {
   const old = h.submission;
   const [writing, setWriting] = useState(!old);
   const [text, setText] = useState(old?.text ?? "");
@@ -26,6 +29,8 @@ export default function Work({ homework: h, onUnsaved, onBack, onSaved }: Props)
   const [removeOld, setRemoveOld] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The streak before handing in, so we can see whether it grew.
+  const [before, setBefore] = useState<Streak | null>(null);
   const [error, setError] = useState("");
 
   const status = homeworkStatus(h);
@@ -44,6 +49,7 @@ export default function Work({ homework: h, onUnsaved, onBack, onSaved }: Props)
     if (pdf) form.set("pdf", pdf, "work.pdf");
     else if (removeOld) form.set("remove_pdf", "true");
     setBusy(true);
+    setBefore(streak);
     try {
       await api(`/student/assignments/${h.id}/submit/`, "POST", form);
       await onSaved();
@@ -76,6 +82,8 @@ export default function Work({ homework: h, onUnsaved, onBack, onSaved }: Props)
           <div className="question-pdf"><PdfButton path={`/student/assignments/${h.id}/pdf/`} label="Open the questions (PDF)" /></div>
         )}
       </section>
+
+      {!writing && before && streak && <Celebration before={before} now={streak} name={name} homework={h} />}
 
       {!writing && old && (
         <section className="card">

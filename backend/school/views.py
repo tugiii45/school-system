@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from accounts.models import User
 from accounts.permissions import RolePermission
+from streaks.stats import parent_badges, parent_streaks, teacher_streaks
 from assignments.stats import parent_due, teacher_to_mark
 from attendance.stats import parent_summary, school_today, teacher_today
 
@@ -210,7 +211,10 @@ class SummaryView(APIView):
             data["learners"] = active.filter(classroom__class_teacher=request.user).count()
             data["attendance"] = teacher_today(request.user)
             data |= teacher_to_mark(request.user)
+            data["streak"] = teacher_streaks(request.user)
         elif request.user.role == "parent":
             data |= parent_summary(request.user)
             data["due"] = parent_due(request.user)
+            data["streak"] = parent_streaks(request.user)
+            data["badges"] = parent_badges(request.user)
         return Response(data)

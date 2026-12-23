@@ -1,6 +1,8 @@
 from django.utils import timezone
 from rest_framework import serializers
 
+from streaks.rules import excused_assignments
+
 from .files import check_pdf, delete_after_save
 from .models import Assignment, Submission, teaching_options
 
@@ -112,6 +114,11 @@ class MarkSerializer(serializers.Serializer):
         return data
 
 
+class ExcuseSerializer(serializers.Serializer):
+    learner = serializers.IntegerField()
+    excused = serializers.BooleanField()
+
+
 class WorkSerializer(serializers.Serializer):
     """What a child hands in. Needs their existing submission (or None) as context."""
 
@@ -132,9 +139,11 @@ def work_for(learner):
     submissions = {
         s.assignment_id: s for s in learner.submissions.select_related("assignment")
     }
+    excused = excused_assignments(learner)
     return [
         {
             "id": a.id,
+            "is_excused": a.id in excused,
             "subject": a.subject.name,
             "title": a.title,
             "instructions": a.instructions,

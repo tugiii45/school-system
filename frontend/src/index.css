@@ -160,6 +160,7 @@ tbody tr + tr { border-top: 1px solid var(--line); }
 .alert { display: flex; align-items: center; gap: 12px; padding: 13px 18px; border: 1px solid #f3b8c0; border-radius: 12px; background: #fde6e9; color: #8f1628; }
 .alert svg { flex: none; }
 .alert a { color: inherit; text-decoration: underline; }
+.good-news { border-color: #ffd08a; background: #fff5e2; color: #7a4c00; }
 .warning { padding: 10px 12px; border-radius: 8px; background: #fff5e2; color: #7a4c00; }
 .date-pick { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .date-pick input { padding: 8px 11px; border: 1px solid #b9c5da; border-radius: 8px; background: #fff; font-weight: 400; }
@@ -200,6 +201,34 @@ tbody tr + tr { border-top: 1px solid var(--line); }
 .child-homework summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; cursor: pointer; }
 .child-homework summary small { display: block; color: var(--muted); }
 .child-homework details[open] { padding-bottom: 14px; }
+
+.excuse-tip { margin: 12px 0; }
+
+/* streak */
+.flame { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+.flame svg { color: #d9730d; fill: #ffd08a; flex: none; }
+.flame.out svg { color: #8b95a8; fill: none; }
+.streak-line { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; background: #fff5e2; }
+.streak-line span { display: inline-flex; align-items: center; gap: 6px; }
+.streak-card { display: grid; gap: 14px; }
+.streak-top { display: flex; align-items: center; gap: 16px; }
+.streak-top .flame svg { width: 58px; height: 58px; }
+.streak-top strong { display: block; font-size: 32px; line-height: 1.1; }
+.streak-top .freezes { margin-left: auto; text-align: center; }
+.freezes div { display: flex; justify-content: center; gap: 4px; }
+.freezes svg { color: #1a57c8; }
+.freezes .used svg { color: #c5cede; }
+.goal { height: 10px; border-radius: 5px; background: #f1e6d3; overflow: hidden; }
+.goal i { display: block; height: 100%; border-radius: 5px; background: #d9730d; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badges li { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 20px; background: #fff0d6; color: #7a4c00; font-weight: 600; font-size: 14px; }
+.celebrate { display: flex; align-items: center; gap: 14px; background: #fff5e2; border-color: #ffd08a; }
+.celebrate .flame svg { width: 44px; height: 44px; }
+.celebrate strong { font-size: 18px; }
+@media (prefers-reduced-motion: no-preference) {
+  .celebrate .flame svg { animation: jump 0.6s ease-out 2; }
+}
+@keyframes jump { 40% { transform: scale(1.3) rotate(-6deg); } }
 
 /* student view */
 .student { min-height: 100vh; }

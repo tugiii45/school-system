@@ -7,6 +7,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
+from streaks.rules import save_best
 from students.views import StudentView
 
 from .files import delete_after_save, pdf_response
@@ -50,6 +51,7 @@ class SubmitView(StudentView):
 
         if old_file and old_file != submission.pdf.name:
             delete_after_save(submission.pdf.storage, old_file)
+        save_best(learner)
         return Response(SubmissionSerializer(submission).data)
 
 

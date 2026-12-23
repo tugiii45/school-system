@@ -11,6 +11,7 @@ type Props = { assignment: Assignment; onBack: () => void; onMarked: () => Promi
 export default function Marking({ assignment: a, onBack, onMarked }: Props) {
   const work = useApi<ClassWork[]>(`/assignments/${a.id}/submissions/`);
   const [openId, setOpenId] = useState<number | null>(null);
+  const [error, setError] = useState("");
   const open = work.data?.find((w) => w.learner === openId);
   const late = today() > a.due_date;
 
@@ -20,6 +21,16 @@ export default function Marking({ assignment: a, onBack, onMarked }: Props) {
       feedback: values.feedback,
     });
     await Promise.all([work.reload(), onMarked()]);
+  }
+
+  async function excuse(learner: number, excused: boolean) {
+    setError("");
+    try {
+      await api(`/assignments/${a.id}/excuse/`, "POST", { learner, excused });
+      await work.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save.");
+    }
   }
 
   return (
@@ -33,21 +44,29 @@ export default function Marking({ assignment: a, onBack, onMarked }: Props) {
       {a.has_pdf && (
         <div className="question-pdf"><PdfButton path={`/assignments/${a.id}/pdf/`} label="Open the questions (PDF)" /></div>
       )}
-      {work.error && <p className="error" role="alert">{work.error}</p>}
+      {(error || work.error) && <p className="error" role="alert">{error || work.error}</p>}
+      <p className="muted excuse-tip">Excuse a learner who was sick or had a good reason, so it doesn't break their homework streak.</p>
       <div className="table-wrap">
         <table>
           <thead><tr><th>Learner</th><th>Work</th><th>Handed in</th><th>Marks</th><th><span className="hidden">Actions</span></th></tr></thead>
           <tbody>
-            {work.data?.map(({ learner, name, submission: s }) => (
+            {work.data?.map(({ learner, name, submission: s, is_excused, excused_by_teacher }) => (
               <tr key={learner}>
                 <td>{name}</td>
                 <td>
-                  {!s && <span className={`badge ${late ? "red" : "purple"}`}>{late ? "Missing" : "Not yet"}</span>}
+                  {is_excused && <span className="badge blue">Excused</span>}{" "}
+                  {!s && !is_excused && <span className={`badge ${late ? "red" : "purple"}`}>{late ? "Missing" : "Not yet"}</span>}
                   {s && <span className={`badge ${s.is_late ? "amber" : "green"}`}>{s.is_late ? "Late" : "On time"}</span>}
                 </td>
                 <td>{s ? formatDate(s.submitted_at) : "–"}</td>
                 <td>{s?.marked_at ? (s.score !== null ? `${s.score} / ${a.max_marks}` : "Commented") : "–"}</td>
                 <td className="row-actions">
+                  {(!s || s.is_late) && !is_excused && (
+                    <button className="link" onClick={() => void excuse(learner, true)} aria-label={`Excuse ${name}`}>Excuse</button>
+                  )}
+                  {excused_by_teacher && (
+                    <button className="link" onClick={() => void excuse(learner, false)} aria-label={`Undo excuse for ${name}`}>Undo excuse</button>
+                  )}
                   {s && (
                     <button className="link" onClick={() => setOpenId(learner)} aria-label={`${s.marked_at ? "Review" : "Mark"} ${name}`}>
                       {s.marked_at ? "Review" : "Mark"}

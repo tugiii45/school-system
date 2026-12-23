@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'attendance',
     'students',
     'assignments',
+    'streaks',
     'rest_framework',
     'corsheaders',
 

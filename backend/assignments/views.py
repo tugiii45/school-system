@@ -11,9 +11,18 @@ from rest_framework.views import APIView
 from accounts.permissions import RolePermission
 from school.models import Guardianship, Learner
 
+from streaks.models import Excuse
+from streaks.rules import excused_learners, save_best, streak_for
+
 from .files import delete_after_save, pdf_response
 from .models import Assignment, Submission, teaching_options
-from .serializers import AssignmentSerializer, MarkSerializer, SubmissionSerializer, work_for
+from .serializers import (
+    AssignmentSerializer,
+    ExcuseSerializer,
+    MarkSerializer,
+    SubmissionSerializer,
+    work_for,
+)
 
 
 class AssignmentViewSet(viewsets.ModelViewSet):
@@ -68,9 +77,13 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         assignment = self.get_object()
         work = {s.learner_id: s for s in assignment.submissions.select_related("assignment")}
         learners = Learner.objects.filter(
-            Q(classroom=assignment.classroom, status="active",
-              admitted_on__lte=assignment.due_date) | Q(id__in=work)
+            Q(classroom=assignment.classroom, status="active") | Q(id__in=work)
         )
+        learners = [
+            x for x in learners if x.id in work or x.in_class_since <= assignment.due_date
+        ]
+        excused = excused_learners(assignment, learners)
+        by_teacher = set(assignment.excuses.values_list("learner", flat=True))
         return Response([
             {
                 "learner": learner.id,
@@ -78,9 +91,29 @@ class AssignmentViewSet(viewsets.ModelViewSet):
                 "submission": (
                     SubmissionSerializer(work[learner.id]).data if learner.id in work else None
                 ),
+                "is_excused": learner.id in excused,
+                "excused_by_teacher": learner.id in by_teacher,
             }
             for learner in learners
         ])
+
+    @action(detail=True, methods=["post"])
+    def excuse(self, request, pk=None):
+        """Excuse a learner, for example for illness, so it doesn't break their streak."""
+        assignment = self.get_object()
+        form = ExcuseSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        learner = get_object_or_404(
+            Learner, pk=form.validated_data["learner"], classroom=assignment.classroom
+        )
+        if form.validated_data["excused"]:
+            Excuse.objects.get_or_create(
+                assignment=assignment, learner=learner, defaults={"given_by": request.user}
+            )
+            save_best(learner)
+        else:
+            Excuse.objects.filter(assignment=assignment, learner=learner).delete()
+        return Response({"excused": form.validated_data["excused"]})
 
 
 class MarkView(APIView):
@@ -156,6 +189,7 @@ class ChildrenView(APIView):
                 "has_pin": hasattr(link.learner, "pin"),
                 "has_consent": link.consent_at is not None,
                 "assignments": work_for(link.learner),
+                "streak": streak_for(link.learner),
             }
             for link in links
         ])

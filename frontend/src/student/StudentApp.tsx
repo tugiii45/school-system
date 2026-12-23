@@ -1,7 +1,8 @@
 import { useState } from "react";
 import Icon from "../Icon";
 import { homeworkStatus } from "../homework";
-import type { Homework, Student } from "../types";
+import { StreakCard } from "../Streak";
+import type { Homework, Streak, Student } from "../types";
 import { formatDate, useApi } from "../useApi";
 import Work from "./Work";
 
@@ -10,6 +11,7 @@ import Work from "./Work";
 export default function StudentApp({ onExit }: { onExit: () => void }) {
   const me = useApi<Student>("/student/me/");
   const homework = useApi<Homework[]>("/student/assignments/");
+  const streak = useApi<Streak>("/student/streak/");
   const [openId, setOpenId] = useState<number | null>(null);
   const [unsaved, setUnsaved] = useState(false);
   const open = homework.data?.find((h) => h.id === openId);
@@ -20,7 +22,9 @@ export default function StudentApp({ onExit }: { onExit: () => void }) {
     action();
   }
 
-  const todo = (homework.data ?? []).filter((h) => !h.submission).reverse(); // soonest first
+  const waiting = (homework.data ?? []).filter((h) => !h.submission).reverse(); // soonest first
+  const todo = waiting.filter((h) => !h.is_excused);
+  const excused = waiting.filter((h) => h.is_excused);
   const done = (homework.data ?? []).filter((h) => h.submission);
 
   const list = (title: string, items: Homework[]) =>
@@ -62,9 +66,9 @@ export default function StudentApp({ onExit }: { onExit: () => void }) {
         <button className="secondary" onClick={() => leave(onExit)}>Finish</button>
       </header>
       <main>
-        {(me.error || homework.error) && (
+        {(me.error || homework.error || streak.error) && (
           <section className="card empty">
-            <p className="error" role="alert">{me.error || homework.error}</p>
+            <p className="error" role="alert">{me.error || homework.error || streak.error}</p>
             <button className="primary" onClick={onExit}>Go to the login page</button>
           </section>
         )}
@@ -74,7 +78,9 @@ export default function StudentApp({ onExit }: { onExit: () => void }) {
             homework={open}
             onUnsaved={setUnsaved}
             onBack={() => leave(() => setOpenId(null))}
-            onSaved={homework.reload}
+            streak={streak.data}
+            name={me.data?.first_name ?? ""}
+            onSaved={async () => { await Promise.all([homework.reload(), streak.reload()]); }}
           />
         ) : (
           me.data && homework.data && (
@@ -88,8 +94,10 @@ export default function StudentApp({ onExit }: { onExit: () => void }) {
                   </p>
                 </div>
               </section>
+              {streak.data && <StreakCard streak={streak.data} name={me.data.first_name} />}
               {list("To do", todo)}
               {list("Handed in", done)}
+              {list("Excused", excused)}
             </>
           )
         )}

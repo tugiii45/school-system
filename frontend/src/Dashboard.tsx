@@ -93,6 +93,16 @@ export default function Dashboard({ user }: { user: User }) {
         </p>
       ))}
 
+      {summary.data?.badges?.map((b) => (
+        <p className="alert good-news" key={b.id}>
+          <Icon name="flame" />
+          <span>
+            <strong>{b.name} earned the "{b.badge} in a row" badge</strong> for handing in homework on time
+            ({formatDate(b.date)}). A little praise goes a long way!
+          </span>
+        </p>
+      ))}
+
       <section className="stats" aria-label="Summary">
         {stats.map((s) => {
           // Real figures come from Django: a plain number, or a value with its own note.

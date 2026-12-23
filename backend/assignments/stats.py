@@ -4,6 +4,7 @@ from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from school.models import Learner
+from streaks.rules import excused_assignments
 
 from .models import Assignment, Submission
 
@@ -40,7 +41,7 @@ def parent_due(parent):
     today = timezone.localdate()
     due = overdue = 0
     for child in Learner.objects.filter(guardianships__parent=parent, status="active"):
-        waiting = not_handed_in(child)
+        waiting = not_handed_in(child).exclude(id__in=excused_assignments(child))
         due += waiting.filter(due_date__gte=today).count()
         overdue += waiting.filter(due_date__lt=today).count()
     return {"value": str(due), "note": f"{overdue} overdue" if overdue else "Nothing overdue"}

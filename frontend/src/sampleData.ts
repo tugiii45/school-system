@@ -4,7 +4,7 @@ import type { Role } from "./api";
 import type { IconName } from "./Icon";
 
 export type Tone = "blue" | "green" | "purple" | "amber" | "red";
-export type Stat = { label: string; value: string; note: string; icon: IconName; tone: Tone; real?: "learners" | "staff" | "classes" | "attendance" | "to_mark" | "due"; needsClass?: boolean };
+export type Stat = { label: string; value: string; note: string; icon: IconName; tone: Tone; real?: "learners" | "staff" | "classes" | "attendance" | "to_mark" | "due" | "streak"; needsClass?: boolean };
 // One cell of a table: plain text, or a coloured badge.
 export type Cell = string | { badge: string; tone: Tone };
 export type Slice = { label: string; percent: number };
@@ -24,7 +24,7 @@ export const dashboards: Record<Role, DashboardData> = {
   parent: {
     stats: [
       { label: "Average Score", value: "76%", note: "This term", icon: "chart", tone: "blue" },
-      { label: "Homework Streak", value: "6", note: "On time in a row", icon: "flame", tone: "amber" },
+      { label: "Homework Streak", value: "", note: "", icon: "flame", tone: "amber", real: "streak" },
       { label: "Assignments Due", value: "", note: "", icon: "clipboard", tone: "purple", real: "due" },
       { label: "Attendance", value: "", note: "", icon: "check", tone: "green", real: "attendance" },
       { label: "Fee Balance", value: "KES 12,500", note: "Due 15 Jan", icon: "wallet", tone: "red" },
@@ -48,7 +48,7 @@ export const dashboards: Record<Role, DashboardData> = {
       { label: "Learners", value: "", note: "In my class", icon: "users", tone: "blue", real: "learners", needsClass: true },
       { label: "Present Today", value: "", note: "", icon: "check", tone: "green", real: "attendance", needsClass: true },
       { label: "To Mark", value: "", note: "", icon: "clipboard", tone: "purple", real: "to_mark" },
-      { label: "On a Streak", value: "21", note: "3 or more on time", icon: "flame", tone: "amber" },
+      { label: "On a Streak", value: "", note: "", icon: "flame", tone: "amber", real: "streak", needsClass: true },
       { label: "Need Support", value: "4", note: "Below expectation", icon: "alert", tone: "red" },
     ],
     table: {

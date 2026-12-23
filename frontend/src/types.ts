@@ -98,6 +98,7 @@ export type Summary = {
   classes?: number;
   attendance?: { value: string; note: string };
   to_mark?: { value: string; note: string };
+  streak?: { value: string; note: string };
   due?: { value: string; note: string };
   submissions?: {
     id: number;
@@ -107,6 +108,7 @@ export type Summary = {
     status: "Marked" | "Late" | "On time";
     submitted_at: string;
   }[];
+  badges?: { id: number; name: string; badge: number; date: string }[];
   absences?: { id: number; name: string; date: string; note: string }[];
   admissions?: {
     id: number;
@@ -178,7 +180,25 @@ export type Assignment = {
   to_mark_count: number;
 };
 
-export type ClassWork = { learner: number; name: string; submission: Submission | null };
+export type ClassWork = {
+  learner: number;
+  name: string;
+  submission: Submission | null;
+  is_excused: boolean;
+  excused_by_teacher: boolean; // false when the register excused them
+};
+
+// See the rules in streaks/rules.py.
+export type Streak = {
+  current: number;
+  best: number;
+  freezes_left: number;
+  badges: number[];
+  next_badge: number | null;
+  history: { title: string; due_date: string; result: "on_time" | "excused" | "freeze" | "missed" }[];
+};
+
+export type ClassStreak = { learner: number; current: number; best: number };
 
 // What a child and their parent see.
 export type Homework = {
@@ -189,6 +209,7 @@ export type Homework = {
   has_pdf: boolean;
   due_date: string;
   is_past_due: boolean;
+  is_excused: boolean;
   max_marks: number | null;
   submission: Submission | null;
 };
@@ -200,6 +221,7 @@ export type ChildHomework = {
   is_active: boolean;
   has_pin: boolean;
   has_consent: boolean;
+  streak: Streak;
   assignments: Homework[];
 };
 

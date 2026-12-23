@@ -4,9 +4,10 @@ import { openPdf } from "./api";
 import type { Homework, Submission } from "./types";
 import type { Tone } from "./sampleData";
 
-export function homeworkStatus({ submission, is_past_due }: Homework): { label: string; tone: Tone } {
+export function homeworkStatus({ submission, is_past_due, is_excused }: Homework): { label: string; tone: Tone } {
   if (submission?.marked_at) return { label: "Marked", tone: "blue" };
   if (submission) return submission.is_late ? { label: "Handed in late", tone: "amber" } : { label: "Handed in", tone: "green" };
+  if (is_excused) return { label: "Excused", tone: "blue" };
   return is_past_due ? { label: "Overdue", tone: "red" } : { label: "To do", tone: "purple" };
 }
 

@@ -65,9 +65,9 @@ class Assignment(models.Model):
 
     @classmethod
     def for_learner(cls, learner):
-        """The learner's class work, leaving out anything due before they joined."""
+        """The learner's class work, leaving out anything due before they joined the class."""
         return cls.objects.filter(
-            classroom=learner.classroom_id, due_date__gte=learner.admitted_on
+            classroom=learner.classroom_id, due_date__gte=learner.in_class_since
         )
 
     @classmethod

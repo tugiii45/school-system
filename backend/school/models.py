@@ -156,6 +156,8 @@ class Learner(models.Model):
     classroom = models.ForeignKey(
         Classroom, on_delete=models.PROTECT, null=True, blank=True, related_name="learners"
     )
+    # When the learner moved into this class. Empty means since they were admitted.
+    class_since = models.DateField(null=True, blank=True, editable=False)
     status = models.CharField(max_length=15, choices=Status.choices, default=Status.ACTIVE)
     admitted_on = models.DateField(default=timezone.localdate)
     parents = models.ManyToManyField(
@@ -172,6 +174,17 @@ class Learner(models.Model):
 
     def __str__(self):
         return f"{self.full_name} ({self.admission_number})"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            old_class = Learner.objects.values_list("classroom", flat=True).get(pk=self.pk)
+            if old_class != self.classroom_id:
+                self.class_since = timezone.localdate()
+        super().save(*args, **kwargs)
+
+    @property
+    def in_class_since(self):
+        return max(self.admitted_on, self.class_since or self.admitted_on)
 
     @property
     def full_name(self):

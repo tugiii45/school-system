@@ -1,6 +1,7 @@
 from django.urls import path
 
 from assignments import student_views
+from streaks.views import MyStreakView
 
 from . import views
 
@@ -10,6 +11,7 @@ urlpatterns = [
     path("children/<int:link_id>/enter/", views.EnterView.as_view()),
     # Used by the child, with a student token
     path("me/", views.StudentMeView.as_view()),
+    path("streak/", MyStreakView.as_view()),
     path("assignments/", student_views.MyAssignmentsView.as_view()),
     path("assignments/<int:pk>/submit/", student_views.SubmitView.as_view()),
     path("assignments/<int:pk>/pdf/", student_views.QuestionPdfView.as_view()),

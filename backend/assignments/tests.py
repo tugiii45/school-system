@@ -145,6 +145,15 @@ class AssignmentTests(APITestCase):
         self.assertEqual(self.submit(text="  ", remove_pdf="true").status_code, 400)
         self.assertEqual(Submission.objects.count(), 1)
 
+    def test_handing_in_grows_the_streak(self):
+        client = self.as_student()
+        self.assertEqual(client.get("/api/student/streak/").data["current"], 0)
+        self.submit(client)
+        self.assertEqual(client.get("/api/student/streak/").data["current"], 1)
+        self.submit(client)  # changing the work doesn't count twice
+        self.assertEqual(client.get("/api/student/streak/").data["current"], 1)
+        self.assertEqual(self.amina.best_streak.length, 1)
+
     def test_bad_files_are_refused(self):
         self.assertEqual(self.submit(pdf=pdf(b"<html>not a pdf")).status_code, 400)
         self.assertEqual(self.submit(pdf=pdf(b"%PDF-" + b"x" * (10 * 1024 * 1024))).status_code, 400)

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, enterStudentView } from "../api";
 import { homeworkStatus, Marks, PdfButton } from "../homework";
 import { FormModal } from "../Modal";
+import { StreakLine } from "../Streak";
 import type { ChildHomework } from "../types";
 import { formatDate, useApi } from "../useApi";
 
@@ -45,6 +46,7 @@ export default function ChildAssignments({ onStudentView }: { onStudentView: () 
               </div>
             )}
           </div>
+          {c.is_active && <StreakLine streak={c.streak} />}
           {c.is_active && !c.has_consent && (
             <p className="warning">
               To let {c.first_name} do homework here, first give consent on the <a href="#children">My Children</a> page.
