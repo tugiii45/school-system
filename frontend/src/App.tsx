@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { getMe, inStudentView, logout } from "./api";
+import { getMe, inStudentView, logout, OfflineError, savedUser } from "./api";
 import type { User } from "./api";
 import Dashboard from "./Dashboard";
 import Icon from "./Icon";
 import Layout from "./Layout";
 import Login from "./Login";
 import { pagesFor } from "./menus";
+import { forget, waitingCount } from "./offline";
 import Assignments from "./pages/Assignments";
 import Accounts from "./pages/Accounts";
 import Attendance from "./pages/Attendance";
@@ -38,8 +39,13 @@ export default function App() {
     if (student) return;
     getMe()
       .then(setUser)
-      .catch(() => setUser(null))
+      .catch((err) => setUser(err instanceof OfflineError ? savedUser() : null))
       .finally(() => setLoading(false));
+
+    // Back online: check that the login is still good.
+    const onOnline = () => void getMe().then((me) => setUser((now) => (now ? me : now))).catch(() => undefined);
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
   }, [student]);
 
   useEffect(() => {
@@ -62,6 +68,10 @@ export default function App() {
   const page = pages.find((p) => p.id === pageId) ?? pages[0];
 
   function handleLogout() {
+    if (!user) return;
+    const waiting = waitingCount(user.id);
+    if (waiting && !window.confirm("You have attendance that is not sent yet. If you log out now, it is lost. Log out anyway?")) return;
+    forget(user.id);
     logout();
     window.location.hash = "";
     setUser(null);
@@ -88,7 +98,7 @@ export default function App() {
           ? <ChildAssignments onStudentView={() => { window.location.hash = ""; setStudent(true); }} />
           : <Assignments />;
       case "attendance":
-        return currentUser.role === "parent" ? <ChildAttendance /> : <Attendance role={currentUser.role} />;
+        return currentUser.role === "parent" ? <ChildAttendance /> : <Attendance user={currentUser} />;
       case "notices": return <Notices canWrite={currentUser.role === "admin"} />;
       case "settings":
         return <Settings onRename={(name) => setUser({ ...currentUser, school_name: name })} />;

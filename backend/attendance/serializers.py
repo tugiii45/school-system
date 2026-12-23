@@ -38,6 +38,9 @@ class MarkSerializer(serializers.Serializer):
 
 class RegisterSaveSerializer(RegisterQuerySerializer):
     marks = MarkSerializer(many=True, allow_empty=False)
+    # The "saved_at" of the register this person was looking at. Empty means they saw an
+    # unmarked one. It shows whether someone else has saved the register since then.
+    base = serializers.DateTimeField(required=False, allow_null=True)
 
     def validate(self, data):
         if not may_edit(self.context["request"].user, data["date"]):

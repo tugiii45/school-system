@@ -2,6 +2,7 @@ import { useState } from "react";
 import { login } from "./api";
 import type { User } from "./api";
 import Icon from "./Icon";
+import { anyWaiting } from "./offline";
 
 export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
   const [username, setUsername] = useState("");
@@ -32,6 +33,7 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
       >
         <h2>Log in</h2>
         <p className="muted">Use the account your school gave you.</p>
+        {anyWaiting() && <p className="warning">Attendance is waiting on this device. Log in to send it.</p>}
         <label>
           Username
           <input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { User } from "./api";
 import Icon from "./Icon";
 import { pagesFor, roleNames } from "./menus";
+import OfflineBar from "./OfflineBar";
 
 type Props = { user: User; page: string; onLogout: () => void; children: ReactNode };
 
@@ -83,6 +84,7 @@ export default function Layout({ user, page, onLogout, children }: Props) {
             </span>
           </div>
         </header>
+        <OfflineBar user={user} />
         <main>{children}</main>
         <footer>© {new Date().getFullYear()} {user.school_name}</footer>
       </div>

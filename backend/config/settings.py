@@ -150,7 +150,10 @@ MAILERS = {
 }
 
 AUTH_USER_MODEL = "accounts.User"
-CORS_ALLOWED_ORIGINS = ["http://localhost:5173"]
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",  # npm run dev
+    "http://localhost:4173",  # npm run preview, for testing the built app offline
+]
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [

@@ -12,11 +12,23 @@ export type User = {
   is_class_teacher: boolean;
 };
 
+// Thrown when Django can't be reached, so pages can tell "no internet" from other problems.
+export class OfflineError extends Error {}
+
+// Django answered, but said no.
+export class RefusedError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function request(path: string, options: RequestInit) {
   try {
     return await fetch(API + path, options);
   } catch {
-    throw new Error("Can't reach the server. Is Django running?");
+    throw new OfflineError("Can't reach the server. Check your internet connection.");
   }
 }
 
@@ -53,6 +65,7 @@ export function logout() {
   localStorage.removeItem("access");
   localStorage.removeItem("refresh");
   localStorage.removeItem("student");
+  localStorage.removeItem("me");
 }
 
 // The access token lasts a few minutes. This quietly gets a new one.
@@ -80,8 +93,17 @@ export async function apiFetch(path: string, options: RequestInit = {}) {
 
 export async function getMe(): Promise<User | null> {
   if (!localStorage.getItem("access")) return null;
-  const res = await apiFetch("/me/");
-  return res.ok ? res.json() : null;
+  const res = await apiFetch("/me/", { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) return null;
+  const user: User = await res.json();
+  localStorage.setItem("me", JSON.stringify(user));
+  return user;
+}
+
+// Who was logged in last, for opening the app without internet.
+export function savedUser(): User | null {
+  const text = localStorage.getItem("refresh") && localStorage.getItem("me");
+  return text ? JSON.parse(text) : null;
 }
 
 // Turns Django's error reply into one sentence a person can read.
@@ -104,15 +126,21 @@ function errorText(data: unknown): string {
 // The usual way to talk to Django, for example:
 //   api<Learner[]>("/learners/")
 //   api("/learners/", "POST", { first_name: "Amina" })
-export async function api<T>(path: string, method = "GET", body?: object): Promise<T> {
+// On weak signal, "seconds" stops the wait and treats it as no internet.
+export async function api<T>(path: string, method = "GET", body?: object, seconds?: number): Promise<T> {
   const isForm = body instanceof FormData; // used when sending files
   const res = await apiFetch(path, {
     method,
     headers: body && !isForm ? { "Content-Type": "application/json" } : undefined,
     body: isForm ? body : body ? JSON.stringify(body) : undefined,
+    signal: seconds ? AbortSignal.timeout(seconds * 1000) : undefined,
   });
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(errorText(data));
+  if (res.status >= 502 && res.status <= 504) throw new OfflineError("The server is not answering right now.");
+  if (res.status === 401 && !inStudentView()) {
+    throw new RefusedError("Your login has ended. Refresh the page and log in again.", 401);
+  }
+  if (!res.ok) throw new RefusedError(errorText(data), res.status);
   return data as T;
 }
 

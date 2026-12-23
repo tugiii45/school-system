@@ -8,4 +8,7 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  // "npm run preview" shows the built app. It has its own address, so its offline copy
+  // never mixes with "npm run dev".
+  preview: { port: 4173, strictPort: true },
 })

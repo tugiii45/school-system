@@ -65,16 +65,38 @@ class RegisterView(APIView):
         form = RegisterSaveSerializer(data=request.data, context={"request": request})
         form.is_valid(raise_exception=True)
         classroom, date = form.validated_data["classroom"], form.validated_data["date"]
+        marks = form.validated_data["marks"]
+        for mark in marks:
+            if mark["status"] == "present":
+                mark["note"] = ""  # a note only makes sense when something was unusual
+
         with transaction.atomic():  # save every mark, or none of them
-            for mark in form.validated_data["marks"]:
+            now = {
+                r.learner_id: r
+                for r in AttendanceRecord.objects.filter(
+                    learner__in=[m["learner"] for m in marks], date=date
+                )
+            }
+            if now and "base" in form.validated_data:
+                same = len(now) == len(marks) and all(
+                    (now[m["learner"]].status, now[m["learner"]].note) == (m["status"], m["note"])
+                    for m in marks
+                )
+                if same:  # sent twice, for example when the first answer got lost
+                    return self.register(request, classroom, date)
+                if max(r.updated_at for r in now.values()) != form.validated_data["base"]:
+                    return Response(
+                        {"detail": "Someone else has saved this register since you opened it."},
+                        status=409,
+                    )
+            for mark in marks:
                 AttendanceRecord.objects.update_or_create(
                     learner_id=mark["learner"],
                     date=date,
                     defaults={
                         "classroom": classroom,
                         "status": mark["status"],
-                        # A note only makes sense when something was unusual.
-                        "note": "" if mark["status"] == "present" else mark["note"],
+                        "note": mark["note"],
                         "marked_by": request.user,
                     },
                 )

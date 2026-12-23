@@ -36,13 +36,14 @@ class AttendanceTests(APITestCase):
         self.client.force_authenticate(user)
         return self.client.get(f"/api/{path}", params)
 
-    def save(self, user, room=None, date=None, marks=None):
+    def save(self, user, room=None, date=None, marks=None, **extra):
         self.client.force_authenticate(user)
         if marks is None:
             marks = {self.amina: "absent", self.brian: "present"}
         return self.client.post("/api/attendance/register/", {
             "classroom": (room or self.room).id, "date": str(date or self.today),
             "marks": [{"learner": who.id, "status": s, "note": "Sick"} for who, s in marks.items()],
+            **extra,
         }, format="json")
 
     # Who can do what
@@ -111,6 +112,32 @@ class AttendanceTests(APITestCase):
         first, second = self.get(self.admin, "attendance/classes/").data
         self.assertEqual((first["learner_count"], first["present"], first["absent"]), (2, 1, 1))
         self.assertEqual((second["learner_count"], second["present"]), (1, 0))
+
+    # Late registers, for example from a phone that was offline
+
+    def test_late_register_never_overwrites_someone_elses(self):
+        first = self.save(self.admin, base=None)
+        self.assertEqual(first.status_code, 200)
+        mine = {self.amina: "late", self.brian: "present"}
+        res = self.save(self.teacher, marks=mine, base=None)  # thought it was unmarked
+        self.assertEqual(res.status_code, 409)
+        self.assertEqual(self.amina.attendance.get().status, "absent")
+        # After looking at the saved one, the teacher may choose to replace it.
+        self.assertEqual(self.save(self.teacher, marks=mine, base=first.data["saved_at"]).status_code, 200)
+        self.assertEqual(self.amina.attendance.get().status, "late")
+        self.assertEqual(self.save(self.teacher, base=first.data["saved_at"]).status_code, 409)
+
+    def test_the_same_register_sent_twice_is_fine(self):
+        first = self.save(self.teacher, base=None).data
+        again = self.save(self.teacher, base=None)
+        self.assertEqual((again.status_code, again.data["saved_at"]), (200, first["saved_at"]))
+        self.assertEqual(AttendanceRecord.objects.count(), 2)
+
+    def test_base_survives_the_trip_to_the_browser(self):
+        self.save(self.teacher, base=None)
+        seen = self.get(self.teacher, "attendance/register/", classroom=self.room.id).json()["saved_at"]
+        res = self.save(self.teacher, marks={self.amina: "late", self.brian: "late"}, base=seen)
+        self.assertEqual(res.status_code, 200)
 
     # Parents
 

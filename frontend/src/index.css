@@ -184,6 +184,14 @@ tbody tr + tr { border-top: 1px solid var(--line); }
 .wrap { white-space: normal; overflow-wrap: anywhere; }
 .day-counts b { font-size: 18px; }
 
+/* offline */
+.offline-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 9px 24px; background: #fff5e2; border-bottom: 1px solid #ffd08a; color: #7a4c00; font-size: 14px; }
+.offline-bar.sent { background: #e0f5e6; border-color: #a9dcb8; color: #1b7a3b; }
+.offline-bar.problem { background: #fde6e9; border-color: #f3b8c0; color: #8f1628; }
+.offline-bar a { color: inherit; text-decoration: underline; }
+.compare { display: grid; gap: 10px; margin: 12px 0; padding: 14px; border: 1px solid #f3b8c0; border-radius: 10px; background: #fff7f8; }
+.compare ul { display: grid; gap: 5px; }
+
 /* homework */
 .back { display: block; margin-bottom: 12px; justify-self: start; align-self: start; }
 .instructions { margin: 10px 0; }
