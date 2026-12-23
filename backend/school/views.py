@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from accounts.models import User
 from accounts.permissions import RolePermission
+from fees.stats import bursar_fees, parent_fees, school_fees
 from results.stats import class_results, parent_results, school_results
 from streaks.stats import parent_badges, parent_streaks, teacher_streaks
 from assignments.stats import parent_due, teacher_to_mark
@@ -203,6 +204,7 @@ class SummaryView(APIView):
                 "classes": Classroom.objects.count(),
                 "attendance": school_today(),
                 **school_results(),
+                **school_fees(),
                 "admissions": [
                     {
                         "id": learner.id,
@@ -224,7 +226,10 @@ class SummaryView(APIView):
         elif request.user.role == "parent":
             data |= parent_summary(request.user)
             data |= parent_results(request.user)
+            data |= parent_fees(request.user)
             data["due"] = parent_due(request.user)
             data["streak"] = parent_streaks(request.user)
             data["badges"] = parent_badges(request.user)
+        elif request.user.role == "bursar":
+            data |= bursar_fees()
         return Response(data)

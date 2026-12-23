@@ -17,11 +17,6 @@ function greeting() {
   return hour < 17 ? "Good afternoon" : "Good evening";
 }
 
-// Marks a figure that is still made up.
-function SampleTag() {
-  return <span className="sample-tag">Sample</span>;
-}
-
 function BooksPicture() {
   return (
     <svg className="books" viewBox="0 0 260 120" aria-hidden="true">
@@ -48,36 +43,39 @@ export default function Dashboard({ user }: { user: User }) {
   const summary = useApi<Summary>("/summary/");
   const notices = useApi<Notice[]>("/notices/");
 
-  // The tables that have real data. Any other role still sees a sample.
-  const realRows: Cell[][] | undefined =
-    user.role === "admin"
-      ? (summary.data?.admissions ?? []).map((a) => [
-          a.name,
-          a.classroom,
-          { badge: a.status, tone: a.status === "Active" ? "green" : "amber" },
-          a.admission_number,
-          formatDate(a.admitted_on),
-        ])
-      : user.role === "teacher"
-        ? (summary.data?.submissions ?? []).map((w) => [
-            w.learner,
-            w.title,
-            w.subject,
-            { badge: w.status, tone: w.status === "Marked" ? "blue" : w.status === "Late" ? "amber" : "green" },
-            formatDate(w.submitted_at),
-          ])
-        : user.role === "parent"
-          ? (summary.data?.results ?? []).map((r) => [
-              r.child,
-              r.subject,
-              r.exam,
-              `${r.percent}%`,
-              r.level ? { badge: r.level.name, tone: levelTones[r.level.position] } : "–",
-            ])
-          : undefined;
-  // Only the bursar's chart is still a sample.
-  const slices = user.role === "bursar" ? data.chart.slices : (summary.data?.performance ?? []);
-  const rows = realRows ?? data.table.rows;
+  const s = summary.data;
+  const tables: Record<User["role"], Cell[][] | undefined> = {
+    admin: s?.admissions?.map((a) => [
+      a.name,
+      a.classroom,
+      { badge: a.status, tone: a.status === "Active" ? "green" : "amber" },
+      a.admission_number,
+      formatDate(a.admitted_on),
+    ]),
+    teacher: s?.submissions?.map((w) => [
+      w.learner,
+      w.title,
+      w.subject,
+      { badge: w.status, tone: w.status === "Marked" ? "blue" : w.status === "Late" ? "amber" : "green" },
+      formatDate(w.submitted_at),
+    ]),
+    parent: s?.results?.map((r) => [
+      r.child,
+      r.subject,
+      r.exam,
+      `${r.percent}%`,
+      r.level ? { badge: r.level.name, tone: levelTones[r.level.position] } : "–",
+    ]),
+    bursar: s?.payments?.map((p) => [
+      p.learner,
+      p.method,
+      { badge: p.matched ? "Matched" : "Unmatched", tone: p.matched ? "green" : "red" },
+      p.amount,
+      formatDate(p.paid_at),
+    ]),
+  };
+  const rows = tables[user.role] ?? [];
+  const slices = s?.performance ?? [];
   const stats = data.stats.filter((s) => !s.needsClass || user.is_class_teacher);
   const shortcuts = pagesFor(user).filter((p) => p.id !== "dashboard").slice(0, 6);
 
@@ -115,19 +113,18 @@ export default function Dashboard({ user }: { user: User }) {
       ))}
 
       <section className="stats" aria-label="Summary">
-        {stats.map((s) => {
-          // Real figures come from Django: a plain number, or a value with its own note.
-          const real = s.real && summary.data?.[s.real];
-          const figure = typeof real === "object" ? real : { value: real ?? "–", note: s.note };
+        {stats.map((stat) => {
+          // A plain number, or a value that brings its own note.
+          const real = s?.[stat.real];
+          const figure = typeof real === "object" ? real : { value: real ?? "–", note: stat.note };
           return (
-            <div className="card stat" key={s.label}>
-              <span className={`tile ${s.tone}`}><Icon name={s.icon} size={24} /></span>
+            <div className="card stat" key={stat.label}>
+              <span className={`tile ${stat.tone}`}><Icon name={stat.icon} size={24} /></span>
               <div>
-                <span className="stat-label">{s.label}</span>
-                <strong>{s.real ? figure.value : s.value}</strong>
-                <small className={`text-${s.tone}`}>{s.real ? figure.note : s.note}</small>
+                <span className="stat-label">{stat.label}</span>
+                <strong>{figure.value}</strong>
+                <small className={`text-${stat.tone}`}>{figure.note}</small>
               </div>
-              {!s.real && <SampleTag />}
             </div>
           );
         })}
@@ -136,7 +133,7 @@ export default function Dashboard({ user }: { user: User }) {
       <div className="row two">
         <section className="card">
           <div className="card-head">
-            <h2>{data.table.title} {!realRows && <SampleTag />}</h2>
+            <h2>{data.table.title}</h2>
             <a href={`#${data.table.page}`}>View all</a>
           </div>
           <div className="table-wrap">
@@ -156,7 +153,7 @@ export default function Dashboard({ user }: { user: User }) {
                 ))}
               </tbody>
             </table>
-            {summary.data && realRows?.length === 0 && <p className="muted none">Nothing here yet.</p>}
+            {s && rows.length === 0 && <p className="muted none">Nothing here yet.</p>}
           </div>
         </section>
 
@@ -196,12 +193,12 @@ export default function Dashboard({ user }: { user: User }) {
         </section>
         <section className="card">
           <div className="card-head">
-            <h2>{data.chart.title} {user.role === "bursar" && <SampleTag />}</h2>
+            <h2>{data.chart.title}</h2>
             <a href={`#${data.chart.page}`}>View details</a>
           </div>
           {slices.length > 0
             ? <Donut chart={{ ...data.chart, slices }} />
-            : <p className="muted none">No results yet.</p>}
+            : <p className="muted none">Nothing to show yet.</p>}
         </section>
       </div>
     </>

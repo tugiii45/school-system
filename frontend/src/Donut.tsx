@@ -1,9 +1,9 @@
 import { useState } from "react";
-import type { DashboardData } from "./sampleData";
+import type { DashboardData, Slice } from "./sampleData";
 
 const colors = ["var(--c-best)", "var(--c-good)", "var(--c-fair)", "var(--c-low)"];
 
-export default function Donut({ chart }: { chart: DashboardData["chart"] }) {
+export default function Donut({ chart }: { chart: DashboardData["chart"] & { slices: Slice[] } }) {
   const [active, setActive] = useState<number | null>(null);
   const { slices, goodSlices, caption } = chart;
   const sum = (count: number) => slices.slice(0, count).reduce((t, s) => t + s.percent, 0);

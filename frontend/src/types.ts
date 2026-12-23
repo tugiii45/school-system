@@ -91,15 +91,18 @@ export type Term = {
   is_current: boolean;
 };
 
+// One number on the dashboard, with the words under it.
+export type Figure = { value: string; note: string };
+
 export type Summary = {
   term: string;
   learners?: number;
   staff?: number;
   classes?: number;
-  attendance?: { value: string; note: string };
-  to_mark?: { value: string; note: string };
-  streak?: { value: string; note: string };
-  due?: { value: string; note: string };
+  attendance?: Figure;
+  to_mark?: Figure;
+  streak?: Figure;
+  due?: Figure;
   submissions?: {
     id: number;
     learner: string;
@@ -108,8 +111,8 @@ export type Summary = {
     status: "Marked" | "Late" | "On time";
     submitted_at: string;
   }[];
-  average?: { value: string; note: string };
-  need_support?: { value: string; note: string };
+  average?: Figure;
+  need_support?: Figure;
   performance?: { label: string; percent: number }[];
   results?: {
     child: string;
@@ -118,6 +121,14 @@ export type Summary = {
     percent: number;
     level: LevelResult | null;
   }[];
+  fee_balance?: Figure;
+  fees_collected?: Figure;
+  collected?: Figure;
+  outstanding?: Figure;
+  payments_today?: Figure;
+  unmatched?: Figure;
+  in_arrears?: Figure;
+  payments?: { id: number; learner: string; method: string; matched: boolean; amount: string; paid_at: string }[];
   badges?: { id: number; name: string; badge: number; date: string }[];
   absences?: { id: number; name: string; date: string; note: string }[];
   admissions?: {
@@ -275,4 +286,56 @@ export type ChildReports = {
   id: number;
   name: string;
   reports: (Result & { term: number; term_name: string; exams: Exam[] })[];
+};
+
+// Money comes from Django as text, such as "1500.50", so no cents are lost.
+export type FeeItem = { id: number; term: number; grade: number; name: string; amount: string; is_billed: boolean };
+
+export type Balance = { charged: string; paid: string; balance: string };
+
+export type FeeAccount = Balance & {
+  id: number;
+  name: string;
+  admission_number: string;
+  classroom_name: string;
+  status: string;
+  phones: string[];
+};
+
+// A charge has a plus amount. A payment or discount has a minus amount.
+export type LedgerEntry = { date: string; text: string; amount: string; balance: string; payment: number | null };
+
+export type AccountDetail = Balance & { entries: LedgerEntry[] };
+
+export type Payment = {
+  id: number;
+  receipt_number: string;
+  learner: number | null;
+  learner_name: string;
+  amount: string;
+  method: "mpesa" | "bank" | "cash";
+  method_name: string;
+  reference: string;
+  paid_at: string;
+  payer: string;
+  account_typed: string;
+  is_test: boolean;
+  reversed_at: string | null;
+  log: { text: string; at: string; by: string }[];
+};
+
+export type PromptStatus = {
+  id: number;
+  status: "pending" | "paid" | "failed";
+  message: string;
+  amount: number;
+  payment: number | null;
+};
+
+export type ChildFeesData = {
+  mpesa_ready: boolean;
+  test_mode: boolean;
+  paybill: string;
+  phone: string;
+  children: (AccountDetail & { id: number; name: string; admission_number: string; waiting: number[] })[];
 };

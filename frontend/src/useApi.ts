@@ -35,6 +35,14 @@ export function formatDate(date: string) {
   return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
+// "1500.50" becomes KES 1,500.50 and "1000.00" becomes KES 1,000
+export function money(amount: string | number) {
+  const value = Number(amount);
+  const digits = Number.isInteger(value) ? 0 : 2;
+  const text = Math.abs(value).toLocaleString("en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return `${value < 0 ? "-" : ""}KES ${text}`;
+}
+
 export function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }

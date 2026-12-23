@@ -1,101 +1,86 @@
-// SAMPLE DATA. The figures here are made up, and the dashboard tags them "Sample".
-// A stat with "real" gets its number from Django instead (see SummaryView in school/views.py).
+// What each role's dashboard shows: the titles, icons and colours.
+// The figures themselves come from Django (see SummaryView in school/views.py).
 import type { Role } from "./api";
 import type { IconName } from "./Icon";
+import type { Summary } from "./types";
 
 export type Tone = "blue" | "green" | "purple" | "amber" | "red";
-export type Stat = { label: string; value: string; note: string; icon: IconName; tone: Tone; real?: "learners" | "staff" | "classes" | "attendance" | "to_mark" | "due" | "streak" | "average" | "need_support"; needsClass?: boolean };
+export type Stat = { label: string; note?: string; icon: IconName; tone: Tone; real: Exclude<keyof Summary, "term" | "performance" | "results" | "admissions" | "submissions" | "absences" | "badges" | "payments">; needsClass?: boolean };
 // One cell of a table: plain text, or a coloured badge.
 export type Cell = string | { badge: string; tone: Tone };
 export type Slice = { label: string; percent: number };
 
 export type DashboardData = {
   stats: Stat[];
-  table: { title: string; page: string; columns: string[]; rows: Cell[][] };
+  table: { title: string; page: string; columns: string[] };
   // Slices run from best to worst. The first "goodSlices" add up to the middle number.
-  chart: { title: string; page: string; caption: string; goodSlices: number; slices: Slice[] };
+  chart: { title: string; page: string; caption: string; goodSlices: number };
 };
 
 export const dashboards: Record<Role, DashboardData> = {
   parent: {
     stats: [
-      { label: "Average Score", value: "", note: "", icon: "chart", tone: "blue", real: "average" },
-      { label: "Homework Streak", value: "", note: "", icon: "flame", tone: "amber", real: "streak" },
-      { label: "Assignments Due", value: "", note: "", icon: "clipboard", tone: "purple", real: "due" },
-      { label: "Attendance", value: "", note: "", icon: "check", tone: "green", real: "attendance" },
-      { label: "Fee Balance", value: "KES 12,500", note: "Due 15 Jan", icon: "wallet", tone: "red" },
+      { label: "Average Score", icon: "chart", tone: "blue", real: "average" },
+      { label: "Homework Streak", icon: "flame", tone: "amber", real: "streak" },
+      { label: "Assignments Due", icon: "clipboard", tone: "purple", real: "due" },
+      { label: "Attendance", icon: "check", tone: "green", real: "attendance" },
+      { label: "Fee Balance", icon: "wallet", tone: "red", real: "fee_balance" },
     ],
     table: {
       title: "Recent Results",
       page: "results",
       columns: ["Child", "Subject", "Exam", "Score", "Level"],
-      rows: [], // filled in from Django
     },
-    chart: { title: "Performance Overview", page: "results", caption: "Meeting or above", goodSlices: 2, slices: [] },
+    chart: { title: "Performance Overview", page: "results", caption: "Meeting or above", goodSlices: 2 },
   },
   teacher: {
     stats: [
-      { label: "Learners", value: "", note: "In my class", icon: "users", tone: "blue", real: "learners", needsClass: true },
-      { label: "Present Today", value: "", note: "", icon: "check", tone: "green", real: "attendance", needsClass: true },
-      { label: "To Mark", value: "", note: "", icon: "clipboard", tone: "purple", real: "to_mark" },
-      { label: "On a Streak", value: "", note: "", icon: "flame", tone: "amber", real: "streak", needsClass: true },
-      { label: "Need Support", value: "", note: "", icon: "alert", tone: "red", real: "need_support", needsClass: true },
+      { label: "Learners", note: "In my class", icon: "users", tone: "blue", real: "learners", needsClass: true },
+      { label: "Present Today", icon: "check", tone: "green", real: "attendance", needsClass: true },
+      { label: "To Mark", icon: "clipboard", tone: "purple", real: "to_mark" },
+      { label: "On a Streak", icon: "flame", tone: "amber", real: "streak", needsClass: true },
+      { label: "Need Support", icon: "alert", tone: "red", real: "need_support", needsClass: true },
     ],
     table: {
       title: "Recent Submissions",
       page: "assignments",
       columns: ["Learner", "Assignment", "Subject", "Status", "Date"],
-      rows: [], // filled in from Django
     },
-    chart: { title: "Class Performance", page: "results", caption: "Meeting or above", goodSlices: 2, slices: [] },
+    chart: { title: "Class Performance", page: "results", caption: "Meeting or above", goodSlices: 2 },
   },
   admin: {
     stats: [
-      { label: "Learners", value: "", note: "Enrolled", icon: "users", tone: "blue", real: "learners" },
-      { label: "Staff", value: "", note: "Active accounts", icon: "user", tone: "purple", real: "staff" },
-      { label: "Attendance", value: "", note: "", icon: "check", tone: "green", real: "attendance" },
-      { label: "Fees Collected", value: "81%", note: "This term", icon: "wallet", tone: "amber" },
-      { label: "Classes", value: "", note: "In the school", icon: "book", tone: "red", real: "classes" },
+      { label: "Learners", note: "Enrolled", icon: "users", tone: "blue", real: "learners" },
+      { label: "Staff", note: "Active accounts", icon: "user", tone: "purple", real: "staff" },
+      { label: "Attendance", icon: "check", tone: "green", real: "attendance" },
+      { label: "Fees Collected", icon: "wallet", tone: "amber", real: "fees_collected" },
+      { label: "Classes", note: "In the school", icon: "book", tone: "red", real: "classes" },
     ],
     table: {
       title: "Recent Admissions",
       page: "learners",
       columns: ["Learner", "Grade", "Status", "Adm. No.", "Date"],
-      rows: [], // filled in from Django
     },
-    chart: { title: "School Performance", page: "results", caption: "Meeting or above", goodSlices: 2, slices: [] },
+    chart: { title: "School Performance", page: "results", caption: "Meeting or above", goodSlices: 2 },
   },
   bursar: {
     stats: [
-      { label: "Collected", value: "KES 4.1M", note: "This term", icon: "wallet", tone: "green" },
-      { label: "Outstanding", value: "KES 960K", note: "This term", icon: "alert", tone: "red" },
-      { label: "Payments", value: "18", note: "Today", icon: "receipt", tone: "blue" },
-      { label: "Unmatched", value: "3", note: "Need checking", icon: "search", tone: "amber" },
-      { label: "In Arrears", value: "74", note: "Learners", icon: "users", tone: "purple" },
+      { label: "Collected", icon: "wallet", tone: "green", real: "collected" },
+      { label: "Outstanding", icon: "alert", tone: "red", real: "outstanding" },
+      { label: "Payments", icon: "receipt", tone: "blue", real: "payments_today" },
+      { label: "Unmatched", icon: "search", tone: "amber", real: "unmatched" },
+      { label: "In Arrears", icon: "users", tone: "purple", real: "in_arrears" },
     ],
     table: {
       title: "Recent Payments",
       page: "payments",
       columns: ["Learner", "Method", "Status", "Amount", "Date"],
-      rows: [
-        ["Amina H.", "M-Pesa", { badge: "Matched", tone: "green" }, "KES 15,000", "12 Nov 2026"],
-        ["Unknown", "M-Pesa", { badge: "Unmatched", tone: "red" }, "KES 8,000", "12 Nov 2026"],
-        ["Brian O.", "Bank", { badge: "Matched", tone: "green" }, "KES 22,500", "11 Nov 2026"],
-        ["David K.", "M-Pesa", { badge: "Matched", tone: "green" }, "KES 5,000", "11 Nov 2026"],
-        ["Esther M.", "Cash", { badge: "Matched", tone: "green" }, "KES 3,000", "10 Nov 2026"],
-      ],
     },
     chart: {
       title: "Fee Status",
       page: "arrears",
       caption: "Paid in full",
       goodSlices: 1,
-      slices: [
-        { label: "Paid in full", percent: 82 },
-        { label: "Over half paid", percent: 9 },
-        { label: "Under half paid", percent: 6 },
-        { label: "Nothing paid", percent: 3 },
-      ],
     },
   },
 };

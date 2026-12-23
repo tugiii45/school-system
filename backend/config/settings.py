@@ -10,10 +10,17 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
+from urllib.parse import urlparse
+
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Reads the secrets in backend/.env. See .env.example.
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -44,6 +51,7 @@ INSTALLED_APPS = [
     'assignments',
     'streaks',
     'results',
+    'fees',
     'rest_framework',
     'corsheaders',
 
@@ -152,3 +160,15 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
 }
+
+# M-Pesa. The values come from .env, never from this file.
+MPESA_ENV = os.environ.get("MPESA_ENV", "sandbox").strip()
+MPESA_CONSUMER_KEY = os.environ.get("MPESA_CONSUMER_KEY", "").strip()
+MPESA_CONSUMER_SECRET = os.environ.get("MPESA_CONSUMER_SECRET", "").strip()
+MPESA_SHORTCODE = os.environ.get("MPESA_SHORTCODE", "").strip()
+MPESA_PASSKEY = os.environ.get("MPESA_PASSKEY", "").strip()
+MPESA_CALLBACK_BASE = os.environ.get("MPESA_CALLBACK_BASE", "").strip().rstrip("/")
+MPESA_CALLBACK_SECRET = os.environ.get("MPESA_CALLBACK_SECRET", "").strip()
+
+if MPESA_CALLBACK_BASE:
+    ALLOWED_HOSTS += ["localhost", "127.0.0.1", urlparse(MPESA_CALLBACK_BASE).hostname]

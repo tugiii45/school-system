@@ -3,12 +3,8 @@ import { api } from "../api";
 import { FormModal } from "../Modal";
 import type { Account, Classroom, Subject } from "../types";
 import { plural, useApi } from "../useApi";
+import { grades } from "../grades";
 
-const grades = [
-  { value: -1, label: "PP1" },
-  { value: 0, label: "PP2" },
-  ...Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `Grade ${i + 1}` })),
-];
 
 // What is open: a form for a new stream (with its grade), or one existing stream.
 type Editing = { stream: Classroom | null; grade: number };

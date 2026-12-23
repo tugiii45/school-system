@@ -7,15 +7,19 @@ import Layout from "./Layout";
 import Login from "./Login";
 import { pagesFor } from "./menus";
 import Assignments from "./pages/Assignments";
+import Accounts from "./pages/Accounts";
 import Attendance from "./pages/Attendance";
 import ChildAssignments from "./pages/ChildAssignments";
 import ChildAttendance from "./pages/ChildAttendance";
+import ChildFees from "./pages/ChildFees";
 import ChildResults from "./pages/ChildResults";
 import Children from "./pages/Children";
 import Classes from "./pages/Classes";
+import FeeStructures from "./pages/FeeStructures";
 import Learners from "./pages/Learners";
 import MyClass from "./pages/MyClass";
 import Notices from "./pages/Notices";
+import Payments from "./pages/Payments";
 import People from "./pages/People";
 import Results from "./pages/Results";
 import Settings from "./pages/Settings";
@@ -71,6 +75,12 @@ export default function App() {
       case "people": return <People me={currentUser} />;
       case "my-class": return <MyClass />;
       case "children": return <Children />;
+      case "fee-structures": return <FeeStructures />;
+      case "accounts": return <Accounts canWrite />;
+      case "arrears": return <Accounts canWrite owingOnly />;
+      case "payments": return <Payments />;
+      case "fees":
+        return currentUser.role === "parent" ? <ChildFees /> : <Accounts canWrite={false} />;
       case "results":
         return currentUser.role === "parent" ? <ChildResults /> : <Results user={currentUser} />;
       case "assignments":
