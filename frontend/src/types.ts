@@ -108,6 +108,16 @@ export type Summary = {
     status: "Marked" | "Late" | "On time";
     submitted_at: string;
   }[];
+  average?: { value: string; note: string };
+  need_support?: { value: string; note: string };
+  performance?: { label: string; percent: number }[];
+  results?: {
+    child: string;
+    subject: string;
+    exam: string;
+    percent: number;
+    level: LevelResult | null;
+  }[];
   badges?: { id: number; name: string; badge: number; date: string }[];
   absences?: { id: number; name: string; date: string; note: string }[];
   admissions?: {
@@ -230,4 +240,39 @@ export type Student = {
   full_name: string;
   classroom_name: string;
   school_name: string;
+};
+
+export type Level = { position: number; code: string; name: string; min_percent: number };
+export type LevelResult = { position: number; code: string; name: string };
+
+export type Exam = { id: number; name: string; term: number; term_name: string; is_published: boolean };
+
+export type SheetData = {
+  can_edit: boolean;
+  out_of: number;
+  saved_by: string;
+  saved_at: string | null;
+  learners: { id: number; name: string; admission_number: string; score: number | null; absent: boolean }[];
+};
+
+// One learner's results for one term.
+export type Result = {
+  rows: {
+    subject: string;
+    scores: Record<number, number | null>; // by exam. null means absent
+    average: number | null;
+    level: LevelResult | null;
+  }[];
+  average: number | null;
+  level: LevelResult | null;
+  teacher_comment: string;
+  head_comment: string;
+};
+
+export type ClassResults = { exams: Exam[]; learners: (Result & { id: number; name: string })[] };
+
+export type ChildReports = {
+  id: number;
+  name: string;
+  reports: (Result & { term: number; term_name: string; exams: Exam[] })[];
 };

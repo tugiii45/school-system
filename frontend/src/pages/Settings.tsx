@@ -3,6 +3,7 @@ import { api } from "../api";
 import { FormModal } from "../Modal";
 import type { School, Term } from "../types";
 import { formatDate, useApi } from "../useApi";
+import Levels from "./Levels";
 import Subjects from "./Subjects";
 
 export default function Settings({ onRename }: { onRename: (name: string) => void }) {
@@ -65,6 +66,7 @@ export default function Settings({ onRename }: { onRename: (name: string) => voi
         {terms.data?.length === 0 && <p className="muted none">No terms yet.</p>}
       </section>
 
+      <Levels />
       <Subjects />
 
       {editingSchool && school.data && (

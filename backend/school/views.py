@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from accounts.models import User
 from accounts.permissions import RolePermission
+from results.stats import class_results, parent_results, school_results
 from streaks.stats import parent_badges, parent_streaks, teacher_streaks
 from assignments.stats import parent_due, teacher_to_mark
 from attendance.stats import parent_summary, school_today, teacher_today
@@ -65,6 +66,12 @@ class TermViewSet(SchoolViewSet):
     queryset = Term.objects.all()
     serializer_class = TermSerializer
     read_roles = ALL_ROLES
+
+    def perform_destroy(self, term):
+        try:
+            term.delete()
+        except ProtectedError:
+            raise ValidationError("This term has exams, so it can't be deleted.")
 
 
 class SubjectViewSet(SchoolViewSet):
@@ -195,6 +202,7 @@ class SummaryView(APIView):
                 "staff": User.objects.filter(is_active=True).exclude(role="parent").count(),
                 "classes": Classroom.objects.count(),
                 "attendance": school_today(),
+                **school_results(),
                 "admissions": [
                     {
                         "id": learner.id,
@@ -211,9 +219,11 @@ class SummaryView(APIView):
             data["learners"] = active.filter(classroom__class_teacher=request.user).count()
             data["attendance"] = teacher_today(request.user)
             data |= teacher_to_mark(request.user)
+            data |= class_results(request.user)
             data["streak"] = teacher_streaks(request.user)
         elif request.user.role == "parent":
             data |= parent_summary(request.user)
+            data |= parent_results(request.user)
             data["due"] = parent_due(request.user)
             data["streak"] = parent_streaks(request.user)
             data["badges"] = parent_badges(request.user)

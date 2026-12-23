@@ -204,6 +204,23 @@ tbody tr + tr { border-top: 1px solid var(--line); }
 
 .excuse-tip { margin: 12px 0; }
 
+/* results */
+.tabs { display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.tabs button { padding: 10px 16px; border-bottom: 3px solid transparent; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tabs button[aria-selected="true"] { border-color: var(--blue); color: var(--blue); }
+.pickers { display: flex; flex-wrap: wrap; gap: 12px; }
+.pickers label { display: grid; gap: 5px; flex: 1 1 160px; max-width: 280px; font-size: 14px; font-weight: 600; }
+.pickers select { padding: 9px 11px; min-width: 0; border: 1px solid #b9c5da; border-radius: 8px; background: #fff; font-weight: 400; }
+.out-of { display: flex; align-items: center; gap: 10px; margin: 14px 0; font-weight: 600; }
+.score { width: 84px; padding: 8px 10px; border: 1px solid #b9c5da; border-radius: 8px; }
+.score.wrong { border-color: #bf2438; background: #fde6e9; }
+.score:disabled { background: #f2f4f8; }
+.sheet td { padding-top: 6px; padding-bottom: 6px; }
+.sheet small { display: block; color: var(--muted); }
+.sheet input[type="checkbox"] { width: 19px; height: 19px; }
+.total td { background: #f2f6fd; font-weight: 700; }
+.report-comment { margin-top: 12px; }
+
 /* streak */
 .flame { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
 .flame svg { color: #d9730d; fill: #ffd08a; flex: none; }

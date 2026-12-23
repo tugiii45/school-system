@@ -4,7 +4,7 @@ import type { Role } from "./api";
 import type { IconName } from "./Icon";
 
 export type Tone = "blue" | "green" | "purple" | "amber" | "red";
-export type Stat = { label: string; value: string; note: string; icon: IconName; tone: Tone; real?: "learners" | "staff" | "classes" | "attendance" | "to_mark" | "due" | "streak"; needsClass?: boolean };
+export type Stat = { label: string; value: string; note: string; icon: IconName; tone: Tone; real?: "learners" | "staff" | "classes" | "attendance" | "to_mark" | "due" | "streak" | "average" | "need_support"; needsClass?: boolean };
 // One cell of a table: plain text, or a coloured badge.
 export type Cell = string | { badge: string; tone: Tone };
 export type Slice = { label: string; percent: number };
@@ -16,14 +16,10 @@ export type DashboardData = {
   chart: { title: string; page: string; caption: string; goodSlices: number; slices: Slice[] };
 };
 
-const cbcLevels = ["Exceeding", "Meeting", "Approaching", "Below"];
-const levels = (percents: number[]): Slice[] =>
-  percents.map((percent, i) => ({ label: cbcLevels[i], percent }));
-
 export const dashboards: Record<Role, DashboardData> = {
   parent: {
     stats: [
-      { label: "Average Score", value: "76%", note: "This term", icon: "chart", tone: "blue" },
+      { label: "Average Score", value: "", note: "", icon: "chart", tone: "blue", real: "average" },
       { label: "Homework Streak", value: "", note: "", icon: "flame", tone: "amber", real: "streak" },
       { label: "Assignments Due", value: "", note: "", icon: "clipboard", tone: "purple", real: "due" },
       { label: "Attendance", value: "", note: "", icon: "check", tone: "green", real: "attendance" },
@@ -32,16 +28,10 @@ export const dashboards: Record<Role, DashboardData> = {
     table: {
       title: "Recent Results",
       page: "results",
-      columns: ["Subject", "Assessment", "Level", "Score", "Date"],
-      rows: [
-        ["Mathematics", "End term", { badge: "Meeting", tone: "blue" }, "74/100", "12 Nov 2026"],
-        ["English", "End term", { badge: "Exceeding", tone: "green" }, "86/100", "12 Nov 2026"],
-        ["Kiswahili", "End term", { badge: "Meeting", tone: "blue" }, "78/100", "11 Nov 2026"],
-        ["Integrated Science", "End term", { badge: "Exceeding", tone: "green" }, "82/100", "11 Nov 2026"],
-        ["Social Studies", "End term", { badge: "Approaching", tone: "amber" }, "60/100", "10 Nov 2026"],
-      ],
+      columns: ["Child", "Subject", "Exam", "Score", "Level"],
+      rows: [], // filled in from Django
     },
-    chart: { title: "Performance Overview", page: "results", caption: "Meeting or above", goodSlices: 2, slices: levels([40, 40, 20, 0]) },
+    chart: { title: "Performance Overview", page: "results", caption: "Meeting or above", goodSlices: 2, slices: [] },
   },
   teacher: {
     stats: [
@@ -49,7 +39,7 @@ export const dashboards: Record<Role, DashboardData> = {
       { label: "Present Today", value: "", note: "", icon: "check", tone: "green", real: "attendance", needsClass: true },
       { label: "To Mark", value: "", note: "", icon: "clipboard", tone: "purple", real: "to_mark" },
       { label: "On a Streak", value: "", note: "", icon: "flame", tone: "amber", real: "streak", needsClass: true },
-      { label: "Need Support", value: "4", note: "Below expectation", icon: "alert", tone: "red" },
+      { label: "Need Support", value: "", note: "", icon: "alert", tone: "red", real: "need_support", needsClass: true },
     ],
     table: {
       title: "Recent Submissions",
@@ -57,7 +47,7 @@ export const dashboards: Record<Role, DashboardData> = {
       columns: ["Learner", "Assignment", "Subject", "Status", "Date"],
       rows: [], // filled in from Django
     },
-    chart: { title: "Class Performance", page: "results", caption: "Meeting or above", goodSlices: 2, slices: levels([24, 45, 21, 10]) },
+    chart: { title: "Class Performance", page: "results", caption: "Meeting or above", goodSlices: 2, slices: [] },
   },
   admin: {
     stats: [
@@ -73,7 +63,7 @@ export const dashboards: Record<Role, DashboardData> = {
       columns: ["Learner", "Grade", "Status", "Adm. No.", "Date"],
       rows: [], // filled in from Django
     },
-    chart: { title: "School Performance", page: "results", caption: "Meeting or above", goodSlices: 2, slices: levels([22, 48, 21, 9]) },
+    chart: { title: "School Performance", page: "results", caption: "Meeting or above", goodSlices: 2, slices: [] },
   },
   bursar: {
     stats: [

@@ -30,4 +30,5 @@ urlpatterns = [
     path("api/assignments/", include("assignments.urls")),
     path("api/student/", include("students.urls")),
     path("api/streaks/", include("streaks.urls")),
+    path("api/results/", include("results.urls")),
 ]

@@ -5,6 +5,7 @@ import Donut from "./Donut";
 import Icon from "./Icon";
 import type { Cell, Tone } from "./sampleData";
 import type { Notice, Summary } from "./types";
+import { levelTones } from "./levels";
 import { pagesFor } from "./menus";
 import { dashboards } from "./sampleData";
 
@@ -65,7 +66,17 @@ export default function Dashboard({ user }: { user: User }) {
             { badge: w.status, tone: w.status === "Marked" ? "blue" : w.status === "Late" ? "amber" : "green" },
             formatDate(w.submitted_at),
           ])
-        : undefined;
+        : user.role === "parent"
+          ? (summary.data?.results ?? []).map((r) => [
+              r.child,
+              r.subject,
+              r.exam,
+              `${r.percent}%`,
+              r.level ? { badge: r.level.name, tone: levelTones[r.level.position] } : "–",
+            ])
+          : undefined;
+  // Only the bursar's chart is still a sample.
+  const slices = user.role === "bursar" ? data.chart.slices : (summary.data?.performance ?? []);
   const rows = realRows ?? data.table.rows;
   const stats = data.stats.filter((s) => !s.needsClass || user.is_class_teacher);
   const shortcuts = pagesFor(user).filter((p) => p.id !== "dashboard").slice(0, 6);
@@ -185,10 +196,12 @@ export default function Dashboard({ user }: { user: User }) {
         </section>
         <section className="card">
           <div className="card-head">
-            <h2>{data.chart.title} <SampleTag /></h2>
+            <h2>{data.chart.title} {user.role === "bursar" && <SampleTag />}</h2>
             <a href={`#${data.chart.page}`}>View details</a>
           </div>
-          <Donut chart={data.chart} />
+          {slices.length > 0
+            ? <Donut chart={{ ...data.chart, slices }} />
+            : <p className="muted none">No results yet.</p>}
         </section>
       </div>
     </>
