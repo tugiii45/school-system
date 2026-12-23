@@ -2,7 +2,16 @@ from rest_framework import serializers
 
 from accounts.models import User
 
-from .models import Classroom, Guardianship, Learner, Notice, School, Term
+from .models import (
+    Classroom,
+    Guardianship,
+    Learner,
+    Notice,
+    School,
+    Subject,
+    SubjectTeacher,
+    Term,
+)
 
 
 def person_name(user):
@@ -48,6 +57,31 @@ class TermSerializer(serializers.ModelSerializer):
         return data
 
 
+class SubjectSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Subject
+        fields = ("id", "name")
+
+    def validate_name(self, name):
+        check_not_taken(self, "That subject is already on the list.", name__iexact=name)
+        return name
+
+
+class SubjectTeacherSerializer(serializers.ModelSerializer):
+    teacher = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role="teacher", is_active=True)
+    )
+    subject_name = serializers.CharField(source="subject.name", read_only=True)
+    teacher_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SubjectTeacher
+        fields = ("subject", "subject_name", "teacher", "teacher_name")
+
+    def get_teacher_name(self, link):
+        return person_name(link.teacher)
+
+
 class ClassroomSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source="__str__", read_only=True)
     class_teacher = serializers.PrimaryKeyRelatedField(
@@ -57,11 +91,13 @@ class ClassroomSerializer(serializers.ModelSerializer):
     )
     class_teacher_name = serializers.SerializerMethodField()
     learner_count = serializers.IntegerField(read_only=True, default=0)
+    subject_teachers = SubjectTeacherSerializer(many=True, read_only=True)
 
     class Meta:
         model = Classroom
         fields = (
             "id", "name", "grade", "stream", "class_teacher", "class_teacher_name", "learner_count",
+            "subject_teachers",
         )
 
     def get_class_teacher_name(self, classroom):

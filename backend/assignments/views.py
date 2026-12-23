@@ -12,12 +12,12 @@ from accounts.permissions import RolePermission
 from school.models import Guardianship, Learner
 
 from .files import delete_after_save, pdf_response
-from .models import Assignment, Submission
+from .models import Assignment, Submission, teaching_options
 from .serializers import AssignmentSerializer, MarkSerializer, SubmissionSerializer, work_for
 
 
 class AssignmentViewSet(viewsets.ModelViewSet):
-    """A teacher's assignments, for their own classes only."""
+    """The assignments a teacher may set and mark. See Assignment.managed_by."""
 
     serializer_class = AssignmentSerializer
     permission_classes = [RolePermission]
@@ -25,8 +25,8 @@ class AssignmentViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         return (
-            Assignment.objects.filter(classroom__class_teacher=self.request.user)
-            .select_related("classroom")
+            Assignment.managed_by(self.request.user)
+            .select_related("classroom", "subject")
             .annotate(
                 learner_count=Count(
                     "classroom__learners",
@@ -49,6 +49,18 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         if assignment.pdf:
             delete_after_save(assignment.pdf.storage, assignment.pdf.name)
         assignment.delete()
+
+    @action(detail=False, methods=["get"])
+    def choices(self, request):
+        """The classes and subjects this teacher can choose in the form."""
+        return Response([
+            {
+                "id": classroom.id,
+                "name": str(classroom),
+                "subjects": [{"id": s.id, "name": s.name} for s in subjects],
+            }
+            for classroom, subjects in teaching_options(request.user)
+        ])
 
     @action(detail=True, methods=["get"])
     def submissions(self, request, pk=None):
@@ -79,7 +91,7 @@ class MarkView(APIView):
         submission = get_object_or_404(
             Submission.objects.select_related("assignment"),
             pk=pk,
-            assignment__classroom__class_teacher=request.user,
+            assignment__in=Assignment.managed_by(request.user),
         )
         form = MarkSerializer(data=request.data, context={"submission": submission})
         form.is_valid(raise_exception=True)
@@ -92,15 +104,15 @@ class MarkView(APIView):
 
 
 class QuestionPdfView(APIView):
-    """The teacher's PDF, for the class teacher or a parent of a child who has the work."""
+    """The teacher's PDF, for its teachers or a parent of a child who has the work."""
 
     permission_classes = [RolePermission]
     read_roles = ("teacher", "parent")
 
     def get(self, request, pk):
-        assignment = get_object_or_404(Assignment.objects.select_related("classroom"), pk=pk)
+        assignment = get_object_or_404(Assignment, pk=pk)
         if request.user.role == "teacher":
-            allowed = assignment.classroom.class_teacher_id == request.user.id
+            allowed = Assignment.managed_by(request.user).filter(pk=pk).exists()
         else:
             allowed = any(
                 Assignment.visible_to(child).filter(pk=pk).exists()
@@ -112,14 +124,14 @@ class QuestionPdfView(APIView):
 
 
 class PdfView(APIView):
-    """The PDF, for the class teacher or the child's own parent."""
+    """The PDF, for the teachers of that work or the child's own parent."""
 
     permission_classes = [RolePermission]
     read_roles = ("teacher", "parent")
 
     def get(self, request, pk):
         if request.user.role == "teacher":
-            allowed = Submission.objects.filter(assignment__classroom__class_teacher=request.user)
+            allowed = Submission.objects.filter(assignment__in=Assignment.managed_by(request.user))
         else:
             allowed = Submission.objects.filter(learner__guardianships__parent=request.user)
         return pdf_response(get_object_or_404(allowed, pk=pk))

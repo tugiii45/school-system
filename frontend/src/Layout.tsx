@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "./api";
 import Icon from "./Icon";
-import { menus, roleNames } from "./menus";
+import { pagesFor, roleNames } from "./menus";
 
 type Props = { user: User; page: string; onLogout: () => void; children: ReactNode };
 
@@ -10,7 +10,7 @@ type Props = { user: User; page: string; onLogout: () => void; children: ReactNo
 export default function Layout({ user, page, onLogout, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(() => window.innerWidth > 900);
   const [search, setSearch] = useState("");
-  const pages = menus[user.role];
+  const pages = pagesFor(user);
   const title = pages.find((p) => p.id === page)?.label ?? "Dashboard";
   const name = `${user.first_name} ${user.last_name}`.trim() || user.username;
   const query = search.trim().toLowerCase();

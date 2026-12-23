@@ -1,8 +1,8 @@
 from django.contrib import admin
 
-from .models import Classroom, Guardianship, Learner, Notice, School, Term
+from .models import Classroom, Guardianship, Learner, Notice, School, Subject, SubjectTeacher, Term
 
-admin.site.register([School, Term, Classroom, Notice])
+admin.site.register([School, Term, Subject, Classroom, SubjectTeacher, Notice])
 
 
 class GuardianshipInline(admin.TabularInline):

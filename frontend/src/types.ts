@@ -20,7 +20,13 @@ export type Classroom = {
   class_teacher: number | null;
   class_teacher_name: string;
   learner_count: number;
+  subject_teachers: { subject: number; subject_name: string; teacher: number; teacher_name: string }[];
 };
+
+export type Subject = { id: number; name: string };
+
+// The classes and subjects a teacher can set homework for.
+export type TeachingChoice = { id: number; name: string; subjects: Subject[] };
 
 export type Guardianship = {
   id: number;
@@ -160,7 +166,8 @@ export type Assignment = {
   id: number;
   classroom: number;
   classroom_name: string;
-  subject: string;
+  subject: number;
+  subject_name: string;
   title: string;
   instructions: string;
   has_pdf: boolean;

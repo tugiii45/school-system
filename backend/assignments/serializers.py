@@ -1,16 +1,15 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from school.models import Classroom
-
 from .files import check_pdf, delete_after_save
-from .models import Assignment, Submission
+from .models import Assignment, Submission, teaching_options
 
 
 class AssignmentSerializer(serializers.ModelSerializer):
     """For the teacher who sets the work."""
 
     classroom_name = serializers.CharField(source="classroom.__str__", read_only=True)
+    subject_name = serializers.CharField(source="subject.name", read_only=True)
     learner_count = serializers.IntegerField(read_only=True, default=0)
     submitted_count = serializers.IntegerField(read_only=True, default=0)
     to_mark_count = serializers.IntegerField(read_only=True, default=0)
@@ -22,16 +21,9 @@ class AssignmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Assignment
         fields = (
-            "id", "classroom", "classroom_name", "subject", "title", "instructions",
+            "id", "classroom", "classroom_name", "subject", "subject_name", "title", "instructions",
             "due_date", "max_marks", "learner_count", "submitted_count", "to_mark_count",
             "pdf", "remove_pdf", "has_pdf",
-        )
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # A teacher can only choose from their own classes.
-        self.fields["classroom"].queryset = Classroom.objects.filter(
-            class_teacher=self.context["request"].user
         )
 
     def get_has_pdf(self, assignment):
@@ -39,6 +31,11 @@ class AssignmentSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         old = self.instance
+        classroom = data.get("classroom") or old.classroom
+        subject = data.get("subject") or old.subject
+        allowed = dict(teaching_options(self.context["request"].user))
+        if subject not in allowed.get(classroom, []):
+            raise serializers.ValidationError("You don't teach this subject in this class.")
         keeps_pdf = bool(old and old.pdf) and not data.get("remove_pdf")
         text = data.get("instructions", old.instructions if old else "")
         if not text and not data.get("pdf") and not keeps_pdf:
@@ -138,7 +135,7 @@ def work_for(learner):
     return [
         {
             "id": a.id,
-            "subject": a.subject,
+            "subject": a.subject.name,
             "title": a.title,
             "instructions": a.instructions,
             "has_pdf": bool(a.pdf),
@@ -149,5 +146,5 @@ def work_for(learner):
                 SubmissionSerializer(submissions[a.id]).data if a.id in submissions else None
             ),
         }
-        for a in Assignment.visible_to(learner).distinct()
+        for a in Assignment.visible_to(learner).select_related("subject").distinct()
     ]

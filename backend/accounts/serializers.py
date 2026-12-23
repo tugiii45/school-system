@@ -1,20 +1,27 @@
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
-from school.models import School
+from school.models import Classroom, School
 
 from .models import User
 
 
 class MeSerializer(serializers.ModelSerializer):
     school_name = serializers.SerializerMethodField()
+    # Being a class teacher is a link to a class, not a role. The menu needs to know.
+    is_class_teacher = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ("id", "username", "first_name", "last_name", "role", "school_name")
+        fields = (
+            "id", "username", "first_name", "last_name", "role", "school_name", "is_class_teacher",
+        )
 
     def get_school_name(self, user):
         return School.get().name
+
+    def get_is_class_teacher(self, user):
+        return user.role == "teacher" and Classroom.objects.filter(class_teacher=user).exists()
 
 
 class UserSerializer(serializers.ModelSerializer):

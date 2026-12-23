@@ -9,9 +9,9 @@ from .models import Assignment, Submission
 
 
 def teacher_to_mark(teacher):
-    work = Submission.objects.filter(assignment__classroom__class_teacher=teacher).select_related(
-        "assignment", "learner"
-    )
+    work = Submission.objects.filter(
+        assignment__in=Assignment.managed_by(teacher)
+    ).select_related("assignment__subject", "learner")
     return {
         "to_mark": {
             "value": str(work.filter(marked_at__isnull=True).count()),
@@ -22,7 +22,7 @@ def teacher_to_mark(teacher):
                 "id": s.id,
                 "learner": s.learner.full_name,
                 "title": s.assignment.title,
-                "subject": s.assignment.subject,
+                "subject": s.assignment.subject.name,
                 "status": "Marked" if s.marked_at else "Late" if s.is_late else "On time",
                 "submitted_at": s.submitted_at,
             }

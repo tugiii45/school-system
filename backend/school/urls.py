@@ -8,6 +8,7 @@ from . import views
 router = DefaultRouter()
 router.register("users", UserViewSet, basename="user")
 router.register("terms", views.TermViewSet, basename="term")
+router.register("subjects", views.SubjectViewSet, basename="subject")
 router.register("classes", views.ClassroomViewSet, basename="classroom")
 router.register("learners", views.LearnerViewSet, basename="learner")
 router.register("guardianships", views.GuardianshipViewSet, basename="guardianship")

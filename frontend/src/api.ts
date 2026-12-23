@@ -9,6 +9,7 @@ export type User = {
   last_name: string;
   role: Role;
   school_name: string;
+  is_class_teacher: boolean;
 };
 
 async function request(path: string, options: RequestInit) {

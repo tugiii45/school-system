@@ -1,19 +1,23 @@
 import { useState } from "react";
 import { api } from "../api";
 import { FormModal } from "../Modal";
-import type { Assignment, ClassDay } from "../types";
+import type { Assignment, TeachingChoice } from "../types";
 import { formatDate, today, useApi } from "../useApi";
 import Marking from "./Marking";
 
 // The teacher's list of assignments.
 export default function Assignments() {
   const assignments = useApi<Assignment[]>("/assignments/");
-  const classes = useApi<ClassDay[]>("/attendance/classes/"); // the teacher's own classes
+  const classes = useApi<TeachingChoice[]>("/assignments/choices/");
   const [editing, setEditing] = useState<Assignment | "new" | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
+  const [classId, setClassId] = useState<number | null>(null);
   const [error, setError] = useState("");
 
   const current = editing === "new" ? null : editing;
+  // The subjects on offer depend on the class chosen in the form.
+  const formClass = current?.classroom ?? classId ?? classes.data?.[0]?.id;
+  const subjects = classes.data?.find((c) => c.id === formClass)?.subjects ?? [];
   const open = assignments.data?.find((a) => a.id === openId);
 
   async function save(_: Record<string, string>, form: FormData) {
@@ -60,14 +64,14 @@ export default function Assignments() {
             {assignments.data?.map((a) => (
               <tr key={a.id}>
                 <td>{a.title} {a.has_pdf && <span className="badge blue">PDF</span>}</td>
-                <td>{a.subject}</td>
+                <td>{a.subject_name}</td>
                 <td>{a.classroom_name}</td>
                 <td>{formatDate(a.due_date)}</td>
                 <td>{a.submitted_count} of {a.learner_count}</td>
                 <td>{a.to_mark_count > 0 ? <span className="badge amber">{a.to_mark_count}</span> : "0"}</td>
                 <td className="row-actions">
                   <button className="link" onClick={() => setOpenId(a.id)} aria-label={`Open ${a.title}`}>Open</button>
-                  <button className="link" onClick={() => setEditing(a)} aria-label={`Edit ${a.title}`}>Edit</button>
+                  <button className="link" disabled={!classes.data} onClick={() => setEditing(a)} aria-label={`Edit ${a.title}`}>Edit</button>
                   {a.submitted_count === 0 && (
                     <button className="link danger" onClick={() => void remove(a)} aria-label={`Delete ${a.title}`}>Delete</button>
                   )}
@@ -78,7 +82,7 @@ export default function Assignments() {
         </table>
       </div>
       {classes.data?.length === 0 ? (
-        <p className="muted none">You have no class yet. Ask the administrator to make you a class teacher.</p>
+        <p className="muted none">You have no classes yet. Ask the administrator to add you to a class or subject.</p>
       ) : (
         assignments.data?.length === 0 && <p className="muted none">No assignments yet. Set the first one.</p>
       )}
@@ -89,12 +93,18 @@ export default function Assignments() {
             <input type="hidden" name="classroom" value={current.classroom} />
           ) : (
             <label>Class
-              <select name="classroom">
+              <select name="classroom" value={formClass} onChange={(e) => setClassId(Number(e.target.value))}>
                 {classes.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
           )}
-          <label>Subject<input name="subject" defaultValue={current?.subject} maxLength={60} required /></label>
+          <label>Subject
+            {/* The key starts the list afresh when the class changes. */}
+            <select name="subject" key={formClass} defaultValue={current?.subject ?? (subjects.length === 1 ? subjects[0].id : "")} required>
+              <option value="" disabled>Choose</option>
+              {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </label>
           <label className="wide">Title<input name="title" defaultValue={current?.title} maxLength={120} required /></label>
           <label className="wide">Instructions (empty if they are all in the PDF)
             <textarea name="instructions" rows={5} maxLength={10000} defaultValue={current?.instructions} />

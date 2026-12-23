@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Count, ProtectedError, Q
 from django.utils import timezone
 from rest_framework import mixins, viewsets
@@ -12,7 +13,16 @@ from accounts.permissions import RolePermission
 from assignments.stats import parent_due, teacher_to_mark
 from attendance.stats import parent_summary, school_today, teacher_today
 
-from .models import Classroom, Guardianship, Learner, Notice, School, Term
+from .models import (
+    Classroom,
+    Guardianship,
+    Learner,
+    Notice,
+    School,
+    Subject,
+    SubjectTeacher,
+    Term,
+)
 from .serializers import (
     ChildSerializer,
     ClassListSerializer,
@@ -22,6 +32,8 @@ from .serializers import (
     LearnerSerializer,
     NoticeSerializer,
     SchoolSerializer,
+    SubjectSerializer,
+    SubjectTeacherSerializer,
     TermSerializer,
 )
 
@@ -54,19 +66,51 @@ class TermViewSet(SchoolViewSet):
     read_roles = ALL_ROLES
 
 
+class SubjectViewSet(SchoolViewSet):
+    queryset = Subject.objects.all()
+    serializer_class = SubjectSerializer
+
+    def perform_destroy(self, subject):
+        try:
+            subject.delete()
+        except ProtectedError:
+            raise ValidationError("This subject has a teacher or homework, so it can't be deleted.")
+
+
 class ClassroomViewSet(SchoolViewSet):
     serializer_class = ClassroomSerializer
 
     def get_queryset(self):
-        return Classroom.objects.select_related("class_teacher").annotate(
-            learner_count=Count("learners", filter=Q(learners__status="active"))
+        return (
+            Classroom.objects.select_related("class_teacher")
+            .prefetch_related("subject_teachers__subject", "subject_teachers__teacher")
+            .annotate(learner_count=Count("learners", filter=Q(learners__status="active")))
         )
 
     def perform_destroy(self, classroom):
         try:
             classroom.delete()
         except ProtectedError:
-            raise ValidationError("Move the learners out of this class before deleting it.")
+            raise ValidationError("This class has learners or homework, so it can't be deleted.")
+
+    @action(detail=True, methods=["put"], url_path="subject-teachers")
+    def subject_teachers(self, request, pk=None):
+        """Saves the whole list of subject teachers for one stream."""
+        classroom = self.get_object()
+        form = SubjectTeacherSerializer(data=request.data, many=True)
+        form.is_valid(raise_exception=True)
+        subjects = [row["subject"] for row in form.validated_data]
+        if len(subjects) != len(set(subjects)):
+            raise ValidationError("Each subject can have one teacher in a class.")
+        with transaction.atomic():
+            classroom.subject_teachers.exclude(subject__in=subjects).delete()
+            for row in form.validated_data:
+                SubjectTeacher.objects.update_or_create(
+                    classroom=classroom,
+                    subject=row["subject"],
+                    defaults={"teacher": row["teacher"]},
+                )
+        return Response(self.get_serializer(self.get_object()).data)
 
 
 class LearnerViewSet(SchoolViewSet):

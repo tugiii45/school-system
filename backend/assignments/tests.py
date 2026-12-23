@@ -9,7 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
 from accounts.models import User
-from school.models import Classroom, Guardianship, Learner, School
+from school.models import Classroom, Guardianship, Learner, School, Subject, SubjectTeacher
 from students.models import StudentPin
 
 from .models import Assignment, Submission
@@ -36,6 +36,8 @@ class AssignmentTests(APITestCase):
         self.parent, self.other_parent = user("p1", "parent"), user("p2", "parent")
         school = School.get()
         self.today = timezone.localdate()
+        self.maths, self.english = (
+            Subject.objects.get_or_create(school=school, name=n)[0] for n in ("Mathematics", "English"))
 
         def family(name, grade, teacher, parent):
             room = Classroom.objects.create(school=school, grade=grade, class_teacher=teacher)
@@ -54,7 +56,7 @@ class AssignmentTests(APITestCase):
 
     def assignment(self, room, days=2, **extra):
         return Assignment.objects.create(**{
-            "classroom": room, "subject": "Maths", "title": "Fractions", "instructions": "Do 1 to 5",
+            "classroom": room, "subject": self.maths, "title": "Fractions", "instructions": "Do 1 to 5",
             "due_date": self.today + timedelta(days=days), "max_marks": 10, **extra})
 
     def as_user(self, user):
@@ -182,7 +184,7 @@ class AssignmentTests(APITestCase):
     def test_teacher_sets_work_for_own_class_only(self):
         def create(room, **extra):
             return self.as_user(self.teacher).post("/api/assignments/", {
-                "classroom": room.id, "subject": "English", "title": "Essay",
+                "classroom": room.id, "subject": self.english.id, "title": "Essay",
                 "instructions": "Write", "due_date": str(self.today), **extra}, format="json")
 
         self.assertEqual(create(self.room).status_code, 201)
@@ -227,6 +229,70 @@ class AssignmentTests(APITestCase):
         self.assertEqual(teacher.delete(f"/api/assignments/{self.work.id}/").status_code, 400)
         self.assertEqual(self.as_user(self.other_teacher).get(url).status_code, 404)
 
+    # Subject teachers
+
+    def teach(self, teacher, room, subject):
+        return SubjectTeacher.objects.create(classroom=room, teacher=teacher, subject=subject)
+
+    def create(self, teacher, room, subject):
+        return self.as_user(teacher).post("/api/assignments/", {
+            "classroom": room.id, "subject": subject.id, "title": "T", "instructions": "I",
+            "due_date": str(self.today)}, format="json").status_code
+
+    def test_subject_teacher_handles_only_own_subject_in_that_class(self):
+        # Zawadi's class teacher also teaches Maths to Amina's class.
+        self.teach(self.other_teacher, self.room, self.maths)
+        english = self.assignment(self.room, subject=self.english)
+        client = self.as_user(self.other_teacher)
+        self.assertEqual([a["id"] for a in client.get("/api/assignments/").data], [self.work.id])
+        self.assertEqual(client.get(f"/api/assignments/{english.id}/submissions/").status_code, 404)
+        self.assertEqual(self.create(self.other_teacher, self.room, self.maths), 201)
+        self.assertEqual(self.create(self.other_teacher, self.room, self.english), 400)
+        # In their own class they may set any subject.
+        self.assertEqual(self.create(self.other_teacher, self.other_room, self.english), 201)
+
+        maths_id = self.submit(pdf=pdf()).data["id"]
+        english_id = self.submit(work=english, pdf=pdf()).data["id"]
+        for sid, code in ((maths_id, 200), (english_id, 404)):
+            res = client.get(f"/api/assignments/submissions/{sid}/pdf/")
+            self.assertEqual(res.status_code, code)
+            res.close()
+            mark = client.post(f"/api/assignments/submissions/{sid}/mark/", {"score": 5})
+            self.assertEqual(mark.status_code, code)
+        # The class teacher still sees both subjects.
+        self.assertEqual(len(self.as_user(self.teacher).get("/api/assignments/").data), 3)
+
+    def test_subject_teacher_cannot_switch_work_to_another_subject(self):
+        self.teach(self.other_teacher, self.room, self.maths)
+        res = self.as_user(self.other_teacher).patch(
+            f"/api/assignments/{self.work.id}/", {"subject": self.english.id}, format="json")
+        self.assertEqual(res.status_code, 400)
+
+    def test_being_subject_teacher_gives_no_attendance_or_contacts(self):
+        maths_only = User.objects.create_user("t3", password="a-test-pass-123", role="teacher")
+        self.teach(maths_only, self.room, self.maths)
+        client = self.as_user(maths_only)
+        self.assertFalse(client.get("/api/me/").data["is_class_teacher"])
+        self.assertEqual(client.get("/api/learners/").data, [])
+        self.assertEqual(client.get("/api/attendance/classes/").data, [])
+        self.assertEqual(
+            client.get("/api/attendance/register/", {"classroom": self.room.id}).status_code, 400)
+        self.assertTrue(self.as_user(self.teacher).get("/api/me/").data["is_class_teacher"])
+
+    def test_removing_the_link_ends_access_at_once(self):
+        link = self.teach(self.other_teacher, self.room, self.maths)
+        link.delete()
+        self.assertEqual(self.as_user(self.other_teacher).get("/api/assignments/").data, [])
+
+    def test_form_choices(self):
+        self.teach(self.other_teacher, self.room, self.maths)
+        # A link inside their own class must not shorten the list of subjects there.
+        self.teach(self.other_teacher, self.other_room, self.maths)
+        data = self.as_user(self.other_teacher).get("/api/assignments/choices/").data
+        self.assertEqual([c["name"] for c in data], ["Grade 4", "Grade 5"])
+        self.assertEqual([s["name"] for s in data[0]["subjects"]], ["Mathematics"])
+        self.assertEqual(len(data[1]["subjects"]), Subject.objects.count())
+
     # Private files
 
     def test_only_the_right_people_open_a_pdf(self):
@@ -251,7 +317,7 @@ class AssignmentTests(APITestCase):
     def set_work(self, **data):
         """Sends the form the way a browser does when it includes a file."""
         return self.as_user(self.teacher).post("/api/assignments/", {
-            "classroom": self.room.id, "subject": "Science", "title": "Plants",
+            "classroom": self.room.id, "subject": self.maths.id, "title": "Plants",
             "due_date": str(self.today), "max_marks": "", **data}, format="multipart")
 
     def test_teacher_attaches_a_pdf(self):

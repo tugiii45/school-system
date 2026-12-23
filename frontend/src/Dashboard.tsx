@@ -5,7 +5,7 @@ import Donut from "./Donut";
 import Icon from "./Icon";
 import type { Cell, Tone } from "./sampleData";
 import type { Notice, Summary } from "./types";
-import { menus } from "./menus";
+import { pagesFor } from "./menus";
 import { dashboards } from "./sampleData";
 
 const tones: Tone[] = ["blue", "green", "purple", "amber", "red"];
@@ -67,7 +67,8 @@ export default function Dashboard({ user }: { user: User }) {
           ])
         : undefined;
   const rows = realRows ?? data.table.rows;
-  const shortcuts = menus[user.role].filter((p) => p.id !== "dashboard").slice(0, 6);
+  const stats = data.stats.filter((s) => !s.needsClass || user.is_class_teacher);
+  const shortcuts = pagesFor(user).filter((p) => p.id !== "dashboard").slice(0, 6);
 
   return (
     <>
@@ -93,7 +94,7 @@ export default function Dashboard({ user }: { user: User }) {
       ))}
 
       <section className="stats" aria-label="Summary">
-        {data.stats.map((s) => {
+        {stats.map((s) => {
           // Real figures come from Django: a plain number, or a value with its own note.
           const real = s.real && summary.data?.[s.real];
           const figure = typeof real === "object" ? real : { value: real ?? "–", note: s.note };

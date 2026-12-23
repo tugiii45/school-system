@@ -4,7 +4,7 @@ import type { Role } from "./api";
 import type { IconName } from "./Icon";
 
 export type Tone = "blue" | "green" | "purple" | "amber" | "red";
-export type Stat = { label: string; value: string; note: string; icon: IconName; tone: Tone; real?: "learners" | "staff" | "classes" | "attendance" | "to_mark" | "due" };
+export type Stat = { label: string; value: string; note: string; icon: IconName; tone: Tone; real?: "learners" | "staff" | "classes" | "attendance" | "to_mark" | "due"; needsClass?: boolean };
 // One cell of a table: plain text, or a coloured badge.
 export type Cell = string | { badge: string; tone: Tone };
 export type Slice = { label: string; percent: number };
@@ -45,8 +45,8 @@ export const dashboards: Record<Role, DashboardData> = {
   },
   teacher: {
     stats: [
-      { label: "Learners", value: "", note: "In my class", icon: "users", tone: "blue", real: "learners" },
-      { label: "Present Today", value: "", note: "", icon: "check", tone: "green", real: "attendance" },
+      { label: "Learners", value: "", note: "In my class", icon: "users", tone: "blue", real: "learners", needsClass: true },
+      { label: "Present Today", value: "", note: "", icon: "check", tone: "green", real: "attendance", needsClass: true },
       { label: "To Mark", value: "", note: "", icon: "clipboard", tone: "purple", real: "to_mark" },
       { label: "On a Streak", value: "21", note: "3 or more on time", icon: "flame", tone: "amber" },
       { label: "Need Support", value: "4", note: "Below expectation", icon: "alert", tone: "red" },

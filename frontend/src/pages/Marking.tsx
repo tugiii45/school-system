@@ -27,7 +27,7 @@ export default function Marking({ assignment: a, onBack, onMarked }: Props) {
       <button className="link back" onClick={onBack}>← All assignments</button>
       <div className="card-head">
         <h2>{a.title}</h2>
-        <span className="muted">{a.classroom_name} · Due {formatDate(a.due_date)}</span>
+        <span className="muted">{a.classroom_name} · {a.subject_name} · Due {formatDate(a.due_date)}</span>
       </div>
       {a.instructions && <p className="notice-body instructions">{a.instructions}</p>}
       {a.has_pdf && (

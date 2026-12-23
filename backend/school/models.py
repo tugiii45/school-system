@@ -49,7 +49,23 @@ class Term(models.Model):
         return self.start_date <= timezone.localdate() <= self.end_date
 
 
+class Subject(models.Model):
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name="subjects")
+    name = models.CharField(max_length=60)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["school", "name"], name="one_of_each_subject")
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class Classroom(models.Model):
+    """One stream, for example Grade 5 East. A grade with 3 streams has 3 of these."""
+
     class Grade(models.IntegerChoices):
         PP1 = -1, "PP1"
         PP2 = 0, "PP2"
@@ -86,6 +102,36 @@ class Classroom(models.Model):
 
     def __str__(self):
         return f"{self.get_grade_display()} {self.stream}".strip()
+
+
+class SubjectTeacher(models.Model):
+    """Who teaches one subject to one stream, for example Maths in Grade 5 East.
+
+    The class teacher needs no links here: they can already handle every subject
+    in their own class. One person can be both a class teacher and a subject teacher.
+    """
+
+    classroom = models.ForeignKey(
+        Classroom, on_delete=models.CASCADE, related_name="subject_teachers"
+    )
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="teachers")
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="subjects_taught",
+        limit_choices_to={"role": "teacher"},
+    )
+
+    class Meta:
+        ordering = ["subject__name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["classroom", "subject"], name="one_teacher_per_subject_and_class"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.subject}, {self.classroom}: {self.teacher}"
 
 
 class Learner(models.Model):

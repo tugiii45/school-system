@@ -5,7 +5,7 @@ import Dashboard from "./Dashboard";
 import Icon from "./Icon";
 import Layout from "./Layout";
 import Login from "./Login";
-import { menus } from "./menus";
+import { pagesFor } from "./menus";
 import Assignments from "./pages/Assignments";
 import Attendance from "./pages/Attendance";
 import ChildAssignments from "./pages/ChildAssignments";
@@ -52,7 +52,7 @@ export default function App() {
   if (!user) return <Login onLogin={setUser} />;
 
   // Someone who types a page their role doesn't have gets the dashboard.
-  const pages = menus[user.role];
+  const pages = pagesFor(user);
   const page = pages.find((p) => p.id === pageId) ?? pages[0];
 
   function handleLogout() {

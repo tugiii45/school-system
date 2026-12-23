@@ -4,7 +4,16 @@ from rest_framework.test import APITestCase
 
 from accounts.models import User
 
-from .models import Classroom, Guardianship, Learner, Notice, School, Term
+from .models import (
+    Classroom,
+    Guardianship,
+    Learner,
+    Notice,
+    School,
+    Subject,
+    SubjectTeacher,
+    Term,
+)
 
 
 class SchoolTests(APITestCase):
@@ -53,7 +62,7 @@ class SchoolTests(APITestCase):
 
     def test_admin_pages_are_closed_to_everyone_else(self):
         for user in (self.teacher, self.bursar, self.parent):
-            for path in ("users/", "classes/", "school/"):
+            for path in ("users/", "classes/", "school/", "subjects/"):
                 self.assertEqual(self.call(user, "get", path).status_code, 403, (user, path))
         for user in (self.bursar, self.parent):
             self.assertEqual(self.call(user, "get", "learners/").status_code, 403)
@@ -115,6 +124,35 @@ class SchoolTests(APITestCase):
         self.assertEqual(self.call(self.admin, "delete", f"classes/{self.room.id}/").status_code, 400)
         res = self.call(self.admin, "post", "classes/", {"grade": 6, "class_teacher": self.parent.id})
         self.assertEqual(res.status_code, 400)
+
+    def test_streams_of_one_grade_have_their_own_teachers(self):
+        west = self.call(self.admin, "post", "classes/", {
+            "grade": 4, "stream": "West", "class_teacher": self.other_teacher.id})
+        self.assertEqual(west.status_code, 201)
+        maths, english = Subject.objects.order_by("name").filter(name__in=("Mathematics", "English"))[::-1]
+        url = f"classes/{west.data['id']}/subject-teachers/"
+
+        def save(user, *rows):
+            return self.call(user, "put", url, [{"subject": s.id, "teacher": t.id} for s, t in rows])
+
+        res = save(self.admin, (maths, self.teacher), (english, self.other_teacher))
+        self.assertEqual(
+            {(x["subject_name"], x["teacher_name"]) for x in res.data["subject_teachers"]},
+            {("Mathematics", "t1"), ("English", "t2")})
+        self.assertEqual(len(save(self.admin, (maths, self.other_teacher)).data["subject_teachers"]), 1)
+        self.assertEqual(SubjectTeacher.objects.get().teacher, self.other_teacher)
+        self.assertEqual(save(self.admin, (maths, self.teacher), (maths, self.other_teacher)).status_code, 400)
+        self.assertEqual(save(self.admin, (maths, self.parent)).status_code, 400)
+        self.assertEqual(save(self.teacher, (maths, self.teacher)).status_code, 403)
+        self.assertEqual(self.room.subject_teachers.count(), 0)  # East is not touched
+        self.assertEqual(self.call(self.admin, "delete", f"subjects/{maths.id}/").status_code, 400)
+
+    def test_subject_list(self):
+        self.assertEqual(self.call(self.admin, "post", "subjects/", {"name": "French"}).status_code, 201)
+        self.assertEqual(self.call(self.admin, "post", "subjects/", {"name": "french"}).status_code, 400)
+        french = Subject.objects.get(name="French")
+        self.assertEqual(self.call(self.teacher, "delete", f"subjects/{french.id}/").status_code, 403)
+        self.assertEqual(self.call(self.admin, "delete", f"subjects/{french.id}/").status_code, 204)
 
     def test_same_parent_cannot_be_linked_twice(self):
         res = self.call(self.admin, "post", "guardianships/", {

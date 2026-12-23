@@ -140,6 +140,8 @@ tbody tr + tr { border-top: 1px solid var(--line); }
 .empty .tile { width: 72px; height: 72px; }
 
 /* pages */
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.page-head .primary { flex: none; }
 .none { padding: 24px 12px 8px; text-align: center; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .filters, .link-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
@@ -265,7 +267,7 @@ dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .login-form input { padding: 11px 12px; border: 1px solid #b9c5da; border-radius: 8px; font-weight: 400; }
 .primary { padding: 9px 16px; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 600; }
 .primary:hover { background: var(--blue-dark); }
-.primary:disabled { opacity: 0.6; cursor: default; }
+.primary:disabled, .secondary:disabled, .link:disabled { opacity: 0.6; cursor: default; }
 .error { padding: 10px 12px; border-radius: 8px; background: #fde6e9; color: #a61b2e; }
 
 @media (max-width: 1250px) {
