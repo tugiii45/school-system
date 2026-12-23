@@ -1,10 +1,11 @@
-// SAMPLE DATA ONLY. Everything here is made up so the design has something to show.
-// As each stage is built, replace a piece of this file with a call to Django.
+// SAMPLE DATA. The figures here are made up, and the dashboard tags them "Sample".
+// A stat with "real" gets its number from Django instead (see SummaryView in school/views.py).
 import type { Role } from "./api";
 import type { IconName } from "./Icon";
 
 export type Tone = "blue" | "green" | "purple" | "amber" | "red";
-export type Stat = { label: string; value: string; note: string; icon: IconName; tone: Tone };
+export type Stat = { label: string; value: string; note: string; icon: IconName; tone: Tone; real?: "learners" | "staff" | "classes" | "attendance" };
+// One cell of a table: plain text, or a coloured badge.
 export type Cell = string | { badge: string; tone: Tone };
 export type Slice = { label: string; percent: number };
 
@@ -14,12 +15,6 @@ export type DashboardData = {
   // Slices run from best to worst. The first "goodSlices" add up to the middle number.
   chart: { title: string; page: string; caption: string; goodSlices: number; slices: Slice[] };
 };
-
-export const notices = [
-  { title: "Term 1 opening day", text: "Learners report by 8:00 am in full uniform.", date: "4 Jan 2027" },
-  { title: "Parents' meeting", text: "All parents are invited to the school hall.", date: "16 Jan 2027" },
-  { title: "Science fair entries", text: "Hand project ideas to your class teacher.", date: "22 Jan 2027" },
-];
 
 const cbcLevels = ["Exceeding", "Meeting", "Approaching", "Below"];
 const levels = (percents: number[]): Slice[] =>
@@ -31,7 +26,7 @@ export const dashboards: Record<Role, DashboardData> = {
       { label: "Average Score", value: "76%", note: "This term", icon: "chart", tone: "blue" },
       { label: "Homework Streak", value: "6", note: "On time in a row", icon: "flame", tone: "amber" },
       { label: "Assignments Due", value: "3", note: "This week", icon: "clipboard", tone: "purple" },
-      { label: "Attendance", value: "94%", note: "This term", icon: "check", tone: "green" },
+      { label: "Attendance", value: "", note: "", icon: "check", tone: "green", real: "attendance" },
       { label: "Fee Balance", value: "KES 12,500", note: "Due 15 Jan", icon: "wallet", tone: "red" },
     ],
     table: {
@@ -50,8 +45,8 @@ export const dashboards: Record<Role, DashboardData> = {
   },
   teacher: {
     stats: [
-      { label: "Learners", value: "38", note: "In my class", icon: "users", tone: "blue" },
-      { label: "Present Today", value: "35", note: "3 absent", icon: "check", tone: "green" },
+      { label: "Learners", value: "", note: "In my class", icon: "users", tone: "blue", real: "learners" },
+      { label: "Present Today", value: "", note: "", icon: "check", tone: "green", real: "attendance" },
       { label: "To Mark", value: "12", note: "Submissions", icon: "clipboard", tone: "purple" },
       { label: "On a Streak", value: "21", note: "3 or more on time", icon: "flame", tone: "amber" },
       { label: "Need Support", value: "4", note: "Below expectation", icon: "alert", tone: "red" },
@@ -72,23 +67,17 @@ export const dashboards: Record<Role, DashboardData> = {
   },
   admin: {
     stats: [
-      { label: "Learners", value: "412", note: "Enrolled", icon: "users", tone: "blue" },
-      { label: "Staff", value: "27", note: "Active accounts", icon: "user", tone: "purple" },
-      { label: "Attendance", value: "93%", note: "Today", icon: "check", tone: "green" },
+      { label: "Learners", value: "", note: "Enrolled", icon: "users", tone: "blue", real: "learners" },
+      { label: "Staff", value: "", note: "Active accounts", icon: "user", tone: "purple", real: "staff" },
+      { label: "Attendance", value: "", note: "", icon: "check", tone: "green", real: "attendance" },
       { label: "Fees Collected", value: "81%", note: "This term", icon: "wallet", tone: "amber" },
-      { label: "Classes", value: "12", note: "This year", icon: "book", tone: "red" },
+      { label: "Classes", value: "", note: "In the school", icon: "book", tone: "red", real: "classes" },
     ],
     table: {
       title: "Recent Admissions",
       page: "learners",
       columns: ["Learner", "Grade", "Status", "Adm. No.", "Date"],
-      rows: [
-        ["Faith N.", "Grade 4", { badge: "Admitted", tone: "green" }, "1042", "12 Nov 2026"],
-        ["George M.", "Grade 7", { badge: "Admitted", tone: "green" }, "1041", "12 Nov 2026"],
-        ["Halima A.", "Grade 1", { badge: "Pending", tone: "amber" }, "1040", "11 Nov 2026"],
-        ["Ian K.", "Grade 5", { badge: "Admitted", tone: "green" }, "1039", "10 Nov 2026"],
-        ["Joy C.", "Grade 2", { badge: "Transfer", tone: "blue" }, "1038", "9 Nov 2026"],
-      ],
+      rows: [], // filled in from Django
     },
     chart: { title: "School Performance", page: "results", caption: "Meeting or above", goodSlices: 2, slices: levels([22, 48, 21, 9]) },
   },

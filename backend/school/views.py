@@ -1,0 +1,169 @@
+from django.db.models import Count, ProtectedError, Q
+from django.utils import timezone
+from rest_framework import mixins, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.generics import RetrieveUpdateAPIView
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from accounts.models import User
+from accounts.permissions import RolePermission
+from attendance.stats import parent_summary, school_today, teacher_today
+
+from .models import Classroom, Guardianship, Learner, Notice, School, Term
+from .serializers import (
+    ChildSerializer,
+    ClassListSerializer,
+    ClassroomSerializer,
+    ConsentSerializer,
+    GuardianshipSerializer,
+    LearnerSerializer,
+    NoticeSerializer,
+    SchoolSerializer,
+    TermSerializer,
+)
+
+ALL_ROLES = ("admin", "teacher", "bursar", "parent")
+
+
+class SchoolViewSet(viewsets.ModelViewSet):
+    """Shared rules: only administrators write, and new records join the school."""
+
+    permission_classes = [RolePermission]
+    read_roles = ("admin",)
+    write_roles = ("admin",)
+
+    def perform_create(self, serializer):
+        serializer.save(school=School.get())
+
+
+class SchoolView(RetrieveUpdateAPIView):
+    serializer_class = SchoolSerializer
+    permission_classes = [RolePermission]
+    read_roles = write_roles = ("admin",)
+
+    def get_object(self):
+        return School.get()
+
+
+class TermViewSet(SchoolViewSet):
+    queryset = Term.objects.all()
+    serializer_class = TermSerializer
+    read_roles = ALL_ROLES
+
+
+class ClassroomViewSet(SchoolViewSet):
+    serializer_class = ClassroomSerializer
+
+    def get_queryset(self):
+        return Classroom.objects.select_related("class_teacher").annotate(
+            learner_count=Count("learners", filter=Q(learners__status="active"))
+        )
+
+    def perform_destroy(self, classroom):
+        try:
+            classroom.delete()
+        except ProtectedError:
+            raise ValidationError("Move the learners out of this class before deleting it.")
+
+
+class LearnerViewSet(SchoolViewSet):
+    """Administrators see every learner. Teachers see only their own class."""
+
+    read_roles = ("admin", "teacher")
+    # No delete: a learner who leaves is marked Transferred or Completed.
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_queryset(self):
+        learners = Learner.objects.select_related("classroom").prefetch_related(
+            "guardianships__parent"
+        )
+        if self.request.user.role == "admin":
+            return learners
+        return learners.filter(classroom__class_teacher=self.request.user, status="active")
+
+    def get_serializer_class(self):
+        return LearnerSerializer if self.request.user.role == "admin" else ClassListSerializer
+
+
+class GuardianshipViewSet(
+    mixins.CreateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet
+):
+    """Administrators link parents to learners, or remove a wrong link."""
+
+    queryset = Guardianship.objects.all()
+    serializer_class = GuardianshipSerializer
+    permission_classes = [RolePermission]
+    write_roles = ("admin",)
+
+
+class ChildViewSet(viewsets.ReadOnlyModelViewSet):
+    """A parent's own children. Every query starts from the logged-in parent."""
+
+    serializer_class = ChildSerializer
+    permission_classes = [RolePermission]
+    read_roles = write_roles = ("parent",)
+
+    def get_queryset(self):
+        return Guardianship.objects.filter(parent=self.request.user).select_related(
+            "learner__classroom__class_teacher"
+        )
+
+    @action(detail=True, methods=["post"])
+    def consent(self, request, pk=None):
+        link = self.get_object()
+        answer = ConsentSerializer(data=request.data)
+        answer.is_valid(raise_exception=True)
+        link.consent_at = timezone.now() if answer.validated_data["agree"] else None
+        link.save(update_fields=["consent_at"])
+        return Response(self.get_serializer(link).data)
+
+
+class NoticeViewSet(SchoolViewSet):
+    serializer_class = NoticeSerializer
+    read_roles = ALL_ROLES
+
+    def get_queryset(self):
+        role = self.request.user.role
+        if role == "admin":
+            return Notice.objects.all()
+        group = "parents" if role == "parent" else "staff"
+        return Notice.objects.filter(audience__in=["everyone", group])
+
+
+class SummaryView(APIView):
+    """The real numbers on the dashboard. Each role gets only its own."""
+
+    permission_classes = [RolePermission]
+    read_roles = ALL_ROLES
+
+    def get(self, request):
+        term = Term.current()
+        data = {"term": str(term) if term else ""}
+        active = Learner.objects.filter(status="active")
+        if request.user.role == "admin":
+            newest = Learner.objects.select_related("classroom").order_by("-admitted_on", "-id")[:5]
+            data |= {
+                "learners": active.count(),
+                "staff": User.objects.filter(is_active=True).exclude(role="parent").count(),
+                "classes": Classroom.objects.count(),
+                "attendance": school_today(),
+                "admissions": [
+                    {
+                        "id": learner.id,
+                        "name": learner.full_name,
+                        "classroom": str(learner.classroom) if learner.classroom else "No class",
+                        "status": learner.get_status_display(),
+                        "admission_number": learner.admission_number,
+                        "admitted_on": learner.admitted_on,
+                    }
+                    for learner in newest
+                ],
+            }
+        elif request.user.role == "teacher":
+            data["learners"] = active.filter(classroom__class_teacher=request.user).count()
+            data["attendance"] = teacher_today(request.user)
+        elif request.user.role == "parent":
+            data |= parent_summary(request.user)
+        return Response(data)

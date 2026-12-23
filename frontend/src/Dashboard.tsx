@@ -1,10 +1,12 @@
 import type { User } from "./api";
+import { formatDate, useApi } from "./useApi";
 import Calendar from "./Calendar";
 import Donut from "./Donut";
 import Icon from "./Icon";
-import type { Tone } from "./sampleData";
+import type { Cell, Tone } from "./sampleData";
+import type { Notice, Summary } from "./types";
 import { menus } from "./menus";
-import { dashboards, notices } from "./sampleData";
+import { dashboards } from "./sampleData";
 
 const tones: Tone[] = ["blue", "green", "purple", "amber", "red"];
 
@@ -12,6 +14,11 @@ function greeting() {
   const hour = new Date().getHours();
   if (hour < 12) return "Good morning";
   return hour < 17 ? "Good afternoon" : "Good evening";
+}
+
+// Marks a figure that is still made up.
+function SampleTag() {
+  return <span className="sample-tag">Sample</span>;
 }
 
 function BooksPicture() {
@@ -37,6 +44,18 @@ function BooksPicture() {
 
 export default function Dashboard({ user }: { user: User }) {
   const data = dashboards[user.role];
+  const summary = useApi<Summary>("/summary/");
+  const notices = useApi<Notice[]>("/notices/");
+  const admissions = summary.data?.admissions;
+
+  // Administrators see real admissions. The other tables are still samples.
+  const rows: Cell[][] = user.role !== "admin" ? data.table.rows : (admissions ?? []).map((a) => [
+    a.name,
+    a.classroom,
+    { badge: a.status, tone: a.status === "Active" ? "green" : "amber" },
+    a.admission_number,
+    formatDate(a.admitted_on),
+  ]);
   const shortcuts = menus[user.role].filter((p) => p.id !== "dashboard").slice(0, 6);
 
   return (
@@ -45,32 +64,46 @@ export default function Dashboard({ user }: { user: User }) {
         <div>
           <p>{greeting()},</p>
           <h2>{user.first_name || user.username}!</h2>
-          <p className="muted">Here is what is happening at school.</p>
+          <p className="muted">{summary.data?.term || "Here is what is happening at school."}</p>
         </div>
         <BooksPicture />
       </section>
 
-      <p className="sample-note">
-        <Icon name="alert" size={16} /> Sample figures. Real ones will appear here as each part of the system is built.
-      </p>
+      {summary.error && <p className="error" role="alert">{summary.error}</p>}
+
+      {summary.data?.absences?.map((a) => (
+        <p className="alert" role="alert" key={a.id}>
+          <Icon name="alert" />
+          <span>
+            <strong>{a.name}</strong> was marked absent on {formatDate(a.date)}.{a.note && ` Note: ${a.note}.`}{" "}
+            <a href="#attendance">See attendance</a>
+          </span>
+        </p>
+      ))}
 
       <section className="stats" aria-label="Summary">
-        {data.stats.map((s) => (
-          <div className="card stat" key={s.label}>
-            <span className={`tile ${s.tone}`}><Icon name={s.icon} size={24} /></span>
-            <div>
-              <span className="stat-label">{s.label}</span>
-              <strong>{s.value}</strong>
-              <small className={`text-${s.tone}`}>{s.note}</small>
+        {data.stats.map((s) => {
+          // Real figures come from Django: a plain number, or a value with its own note.
+          const real = s.real && summary.data?.[s.real];
+          const figure = typeof real === "object" ? real : { value: real ?? "–", note: s.note };
+          return (
+            <div className="card stat" key={s.label}>
+              <span className={`tile ${s.tone}`}><Icon name={s.icon} size={24} /></span>
+              <div>
+                <span className="stat-label">{s.label}</span>
+                <strong>{s.real ? figure.value : s.value}</strong>
+                <small className={`text-${s.tone}`}>{s.real ? figure.note : s.note}</small>
+              </div>
+              {!s.real && <SampleTag />}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </section>
 
       <div className="row two">
         <section className="card">
           <div className="card-head">
-            <h2>{data.table.title}</h2>
+            <h2>{data.table.title} {user.role !== "admin" && <SampleTag />}</h2>
             <a href={`#${data.table.page}`}>View all</a>
           </div>
           <div className="table-wrap">
@@ -79,7 +112,7 @@ export default function Dashboard({ user }: { user: User }) {
                 <tr>{data.table.columns.map((c) => <th key={c}>{c}</th>)}</tr>
               </thead>
               <tbody>
-                {data.table.rows.map((row, r) => (
+                {rows.map((row, r) => (
                   <tr key={r}>
                     {row.map((cell, c) => (
                       <td key={c}>
@@ -90,6 +123,7 @@ export default function Dashboard({ user }: { user: User }) {
                 ))}
               </tbody>
             </table>
+            {user.role === "admin" && admissions?.length === 0 && <p className="muted none">No learners yet.</p>}
           </div>
         </section>
 
@@ -99,16 +133,17 @@ export default function Dashboard({ user }: { user: User }) {
             <a href="#notices">View all</a>
           </div>
           <ul className="notices">
-            {notices.map((n) => (
-              <li key={n.title}>
+            {notices.data?.slice(0, 3).map((n) => (
+              <li key={n.id}>
                 <span className="tile blue"><Icon name="megaphone" /></span>
                 <div>
                   <strong>{n.title}</strong>
-                  <p>{n.text}</p>
-                  <small className="text-blue">{n.date}</small>
+                  <p className="clamp">{n.body}</p>
+                  <small className="text-blue">{formatDate(n.created_at)}</small>
                 </div>
               </li>
             ))}
+            {notices.data?.length === 0 && <li className="muted">No notices yet.</li>}
           </ul>
         </section>
       </div>
@@ -128,7 +163,7 @@ export default function Dashboard({ user }: { user: User }) {
         </section>
         <section className="card">
           <div className="card-head">
-            <h2>{data.chart.title}</h2>
+            <h2>{data.chart.title} <SampleTag /></h2>
             <a href={`#${data.chart.page}`}>View details</a>
           </div>
           <Donut chart={data.chart} />

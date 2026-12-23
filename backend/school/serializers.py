@@ -1,0 +1,164 @@
+from rest_framework import serializers
+
+from accounts.models import User
+
+from .models import Classroom, Guardianship, Learner, Notice, School, Term
+
+
+def person_name(user):
+    return (user.get_full_name() or user.username) if user else ""
+
+
+def check_not_taken(serializer, message, **lookup):
+    """Give a friendly message instead of a database error for duplicates."""
+    matches = serializer.Meta.model.objects.filter(school=School.get(), **lookup)
+    if serializer.instance:
+        matches = matches.exclude(pk=serializer.instance.pk)
+    if matches.exists():
+        raise serializers.ValidationError(message)
+
+
+class SchoolSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = School
+        fields = ("name", "phone", "email", "address")
+
+
+class TermSerializer(serializers.ModelSerializer):
+    name = serializers.CharField(source="__str__", read_only=True)
+    is_current = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = Term
+        fields = ("id", "name", "year", "number", "start_date", "end_date", "is_current")
+
+    def validate(self, data):
+        def value(field):
+            return data.get(field, getattr(self.instance, field, None))
+
+        start, end = value("start_date"), value("end_date")
+        if end <= start:
+            raise serializers.ValidationError({"end_date": "This must be after the start date."})
+        check_not_taken(
+            self, "That term already exists.", year=value("year"), number=value("number")
+        )
+        check_not_taken(
+            self, "These dates overlap another term.", start_date__lte=end, end_date__gte=start
+        )
+        return data
+
+
+class ClassroomSerializer(serializers.ModelSerializer):
+    name = serializers.CharField(source="__str__", read_only=True)
+    class_teacher = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role="teacher", is_active=True),
+        allow_null=True,
+        required=False,
+    )
+    class_teacher_name = serializers.SerializerMethodField()
+    learner_count = serializers.IntegerField(read_only=True, default=0)
+
+    class Meta:
+        model = Classroom
+        fields = (
+            "id", "name", "grade", "stream", "class_teacher", "class_teacher_name", "learner_count",
+        )
+
+    def get_class_teacher_name(self, classroom):
+        return person_name(classroom.class_teacher)
+
+    def validate(self, data):
+        check_not_taken(
+            self,
+            "That class already exists.",
+            grade=data.get("grade", getattr(self.instance, "grade", None)),
+            stream__iexact=data.get("stream", getattr(self.instance, "stream", "")),
+        )
+        return data
+
+
+class GuardianshipSerializer(serializers.ModelSerializer):
+    parent = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role="parent", is_active=True)
+    )
+    parent_name = serializers.SerializerMethodField()
+    phone = serializers.CharField(source="parent.phone", read_only=True)
+
+    class Meta:
+        model = Guardianship
+        fields = ("id", "learner", "parent", "parent_name", "phone", "relationship", "consent_at")
+        # Only the parent can give consent, on their own page.
+        read_only_fields = ("consent_at",)
+
+    def get_parent_name(self, link):
+        return person_name(link.parent)
+
+
+class LearnerSerializer(serializers.ModelSerializer):
+    """Everything about a learner. Administrators only."""
+
+    full_name = serializers.CharField(read_only=True)
+    classroom_name = serializers.SerializerMethodField()
+    guardianships = GuardianshipSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Learner
+        fields = (
+            "id", "admission_number", "first_name", "middle_name", "last_name", "full_name",
+            "gender", "date_of_birth", "kemis_number", "classroom", "classroom_name",
+            "status", "admitted_on", "guardianships",
+        )
+
+    def get_classroom_name(self, learner):
+        return str(learner.classroom) if learner.classroom else ""
+
+    def validate_admission_number(self, value):
+        check_not_taken(
+            self, "Another learner has this admission number.", admission_number__iexact=value
+        )
+        return value
+
+
+class ClassListSerializer(LearnerSerializer):
+    """What a class teacher needs: names and parents' contacts, nothing more."""
+
+    class Meta(LearnerSerializer.Meta):
+        fields = (
+            "id", "admission_number", "full_name", "gender", "classroom_name", "status",
+            "guardianships",
+        )
+
+
+class ChildSerializer(serializers.ModelSerializer):
+    """What a parent sees about their own child."""
+
+    full_name = serializers.CharField(source="learner.full_name")
+    admission_number = serializers.CharField(source="learner.admission_number")
+    status = serializers.CharField(source="learner.get_status_display")
+    relationship = serializers.CharField(source="get_relationship_display")
+    classroom_name = serializers.SerializerMethodField()
+    class_teacher_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Guardianship
+        fields = (
+            "id", "full_name", "admission_number", "status", "relationship",
+            "classroom_name", "class_teacher_name", "consent_at",
+        )
+
+    def get_classroom_name(self, link):
+        return str(link.learner.classroom) if link.learner.classroom else ""
+
+    def get_class_teacher_name(self, link):
+        classroom = link.learner.classroom
+        return person_name(classroom.class_teacher) if classroom else ""
+
+
+class ConsentSerializer(serializers.Serializer):
+    agree = serializers.BooleanField()
+
+
+class NoticeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Notice
+        fields = ("id", "title", "body", "audience", "created_at")

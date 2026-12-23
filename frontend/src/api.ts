@@ -8,6 +8,7 @@ export type User = {
   first_name: string;
   last_name: string;
   role: Role;
+  school_name: string;
 };
 
 async function request(path: string, options: RequestInit) {
@@ -69,4 +70,35 @@ export async function getMe(): Promise<User | null> {
   if (!localStorage.getItem("access")) return null;
   const res = await apiFetch("/me/");
   return res.ok ? res.json() : null;
+}
+
+// Turns Django's error reply into one sentence a person can read.
+function errorText(data: unknown): string {
+  if (typeof data === "string") return data;
+  if (Array.isArray(data)) return data.map(errorText).join(" ");
+  if (data && typeof data === "object") {
+    return Object.entries(data)
+      .map(([field, value]) => {
+        const text = errorText(value);
+        if (field === "detail" || field === "non_field_errors") return text;
+        const label = field.replaceAll("_", " ");
+        return `${label.charAt(0).toUpperCase()}${label.slice(1)}: ${text}`;
+      })
+      .join(" ");
+  }
+  return "Something went wrong. Please try again.";
+}
+
+// The usual way to talk to Django, for example:
+//   api<Learner[]>("/learners/")
+//   api("/learners/", "POST", { first_name: "Amina" })
+export async function api<T>(path: string, method = "GET", body?: object): Promise<T> {
+  const res = await apiFetch(path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(errorText(data));
+  return data as T;
 }

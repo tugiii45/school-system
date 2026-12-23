@@ -25,7 +25,7 @@ export default function Layout({ user, page, onLogout, children }: Props) {
       <aside className="sidebar" inert={!menuOpen}>
         <div className="brand">
           <Icon name="cap" size={52} />
-          <strong>School System</strong>
+          <strong>{user.school_name}</strong>
           <span>{roleNames[user.role]} Portal</span>
         </div>
         <nav aria-label="Main menu">
@@ -84,7 +84,7 @@ export default function Layout({ user, page, onLogout, children }: Props) {
           </div>
         </header>
         <main>{children}</main>
-        <footer>© {new Date().getFullYear()} School System</footer>
+        <footer>© {new Date().getFullYear()} {user.school_name}</footer>
       </div>
     </div>
   );
