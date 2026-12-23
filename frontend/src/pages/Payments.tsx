@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api";
 import { PdfButton } from "../homework";
 import { FormModal, Modal } from "../Modal";
@@ -8,16 +8,26 @@ import { formatDate, money, useApi } from "../useApi";
 type Open = { payment: Payment; action: "details" | "assign" | "reverse" };
 
 export default function Payments() {
-  const payments = useApi<Payment[]>("/fees/payments/");
   const [unmatchedOnly, setUnmatchedOnly] = useState(false);
   const [search, setSearch] = useState("");
+  const [asked, setAsked] = useState(""); // the search Django is working on
+  const newest = useApi<Payment[]>(`/fees/payments/?search=${encodeURIComponent(asked)}`);
+  const unmatched = useApi<Payment[]>("/fees/payments/?unmatched=1");
   const [open, setOpen] = useState<Open | null>(null);
 
-  const waiting = (payments.data ?? []).filter((p) => p.learner === null && !p.reversed_at);
+  // Ask Django when the typing stops, not after every letter.
+  useEffect(() => {
+    const timer = setTimeout(() => setAsked(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const payments = unmatchedOnly ? unmatched : newest;
+  const waiting = unmatched.data ?? [];
   const words = search.trim().toLowerCase();
-  const shown = (unmatchedOnly ? waiting : payments.data ?? []).filter((p) =>
-    `${p.learner_name} ${p.reference} ${p.receipt_number} ${p.payer} ${p.account_typed}`.toLowerCase().includes(words),
-  );
+  const shown = unmatchedOnly
+    ? waiting.filter((p) => `${p.reference} ${p.receipt_number} ${p.payer} ${p.account_typed}`.toLowerCase().includes(words))
+    : newest.data ?? [];
+  const reload = async () => { await Promise.all([newest.reload(), unmatched.reload()]); };
   const close = () => setOpen(null);
 
   return (
@@ -59,8 +69,9 @@ export default function Payments() {
           </tbody>
         </table>
       </div>
+      {!unmatchedOnly && shown.length >= 300 && <p className="muted none">These are the newest 300. Search to find older ones.</p>}
       {payments.data && shown.length === 0 && (
-        <p className="muted none">{unmatchedOnly ? "Every payment is matched." : "No payments yet. Record one from a learner's account."}</p>
+        <p className="muted none">{words ? "No payment found." : unmatchedOnly ? "Every payment is matched." : "No payments yet. Record one from a learner's account."}</p>
       )}
 
       {open?.action === "details" && (
@@ -80,14 +91,14 @@ export default function Payments() {
           <div className="actions"><button className="secondary" onClick={close}>Close</button></div>
         </Modal>
       )}
-      {open?.action === "assign" && <Assign payment={open.payment} onClose={close} onSaved={payments.reload} />}
+      {open?.action === "assign" && <Assign payment={open.payment} onClose={close} onSaved={reload} />}
       {open?.action === "reverse" && (
         <FormModal
           title={`Reverse ${open.payment.receipt_number}`}
           onClose={close}
           onSave={async (values) => {
             await api(`/fees/payments/${open.payment.id}/reverse/`, "POST", values);
-            await payments.reload();
+            await reload();
           }}
         >
           <p className="wide muted">The payment stays on record but stops counting. This doesn't send any money back to the parent.</p>

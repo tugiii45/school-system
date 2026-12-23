@@ -1,5 +1,8 @@
 from datetime import date
+from io import StringIO
 
+from django.core.management import CommandError, call_command
+from django.test import override_settings
 from rest_framework.test import APITestCase
 
 from accounts.models import User
@@ -206,3 +209,17 @@ class SchoolTests(APITestCase):
         self.assertEqual((admin["learners"], admin["staff"], admin["classes"]), (2, 4, 2))
         self.assertEqual(self.call(self.teacher, "get", "summary/").data["learners"], 1)
         self.assertNotIn("learners", self.call(self.parent, "get", "summary/").data)
+
+    @override_settings(DEBUG=True)
+    def test_demo_school_leaves_your_own_records_alone(self):
+        call_command("demo_school", stdout=StringIO())
+        made_up = Learner.objects.filter(admission_number__startswith="DS-")
+        self.assertGreater(made_up.count(), 300)
+        self.assertEqual(self.room.learners.count(), 1)  # East is used, so it picks other names
+        self.assertFalse(self.child.attendance.exists() or self.child.charges.exists())
+        for user in User.objects.filter(username__in=("demo_head", "demo_g5north", "demo_accounts")):
+            self.assertEqual(self.call(user, "get", "summary/").status_code, 200)
+        teacher = User.objects.get(username="demo_g5north")
+        self.assertGreater(self.call(teacher, "get", "summary/").data["learners"], 10)
+        with self.assertRaises(CommandError):
+            call_command("demo_school", stdout=StringIO())

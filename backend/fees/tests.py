@@ -261,6 +261,19 @@ class FeeTests(APITestCase):
         self.assertEqual(Payment.objects.get().learner, self.amina)
         self.assertEqual(self.paybill(secret="guess").status_code, 404)
 
+    def test_old_payments_can_still_be_found(self):
+        self.paybill(account="WRONG")
+        Payment.objects.update(paid_at="2020-01-01T08:00:00Z")
+        old = Payment.objects.get()
+        with patch("fees.views.NEWEST", 1):
+            self.paybill(account=self.amina.admission_number, code="NEWER1")
+            self.assertEqual(len(self.call(self.bursar, "get", "payments/").data), 1)
+            for words in ("wrong", old.reference.lower(), old.receipt_number):
+                found = self.call(self.bursar, "get", f"payments/?search={words}").data
+                self.assertEqual([p["id"] for p in found], [old.id], words)
+            self.assertEqual(self.call(self.bursar, "get", "payments/?search=rct").data, [])
+            self.assertEqual(len(self.call(self.bursar, "get", "payments/?unmatched=1").data), 1)
+
     def test_unmatched_payment_is_given_to_a_learner_and_moved(self):
         self.paybill(account="WRONG")
         pay = self.call(self.bursar, "get", "payments/?unmatched=1").data[0]

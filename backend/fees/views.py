@@ -2,7 +2,7 @@ from datetime import timedelta
 from hmac import compare_digest
 
 from django.conf import settings
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -108,12 +108,28 @@ class AccountView(MoneyView):
         return self.get(request, pk)
 
 
+NEWEST = 300  # how many payments the page shows at once
+
+
 class PaymentsView(MoneyView):
     def get(self, request):
         payments = Payment.objects.select_related("learner").prefetch_related("log__by")
         if request.query_params.get("unmatched"):
             payments = payments.filter(learner__isnull=True, reversed_at__isnull=True)
-        return Response(PaymentSerializer(payments[:300], many=True).data)
+            return Response(PaymentSerializer(payments, many=True).data)
+        # Searches every payment, not only the newest ones. Each word must be found.
+        for word in request.query_params.get("search", "").split()[:6]:
+            found = Q()
+            for field in (
+                "reference", "payer", "account_typed", "learner__admission_number",
+                "learner__first_name", "learner__middle_name", "learner__last_name",
+            ):
+                found |= Q(**{f"{field}__icontains": word})
+            receipt = word.upper().removeprefix("RCT")
+            if receipt != word.upper() and receipt.isascii() and receipt.isdigit():
+                found |= Q(pk=int(receipt[:15]))
+            payments = payments.filter(found)
+        return Response(PaymentSerializer(payments[:NEWEST], many=True).data)
 
     def post(self, request):
         payment = services.record_payment(request.user, **read(RecordSerializer, request))

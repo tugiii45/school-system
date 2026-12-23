@@ -91,7 +91,7 @@ footer { padding: 14px 24px; color: var(--muted); font-size: 13px; border-top: 1
 .stat { display: flex; align-items: center; gap: 12px; padding: 18px 14px; }
 .stat > div { display: grid; min-width: 0; }
 .stat-label { font-size: 13px; font-weight: 500; }
-.stat strong { font-size: 20px; line-height: 1.4; white-space: nowrap; }
+.stat strong { font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
 .stat small { font-weight: 600; }
 
 .row { display: grid; gap: 16px; }

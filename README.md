@@ -60,11 +60,13 @@ A new superuser starts with the Parent role. Make it an administrator, using you
 python manage.py shell -c "from accounts.models import User; User.objects.filter(username='YOUR_USERNAME').update(role='admin')"
 ```
 
-Optional: add made-up classes, learners and accounts to try every role. The command prints the usernames and a password. Copy the password, because it is shown only once.
+Optional: fill the app with a made-up school, to try every role or show it to someone. It adds about 440 learners in 22 classes, with parents, teachers, attendance, homework, results and fees. The command prints the usernames and a password. Copy the password, because it is shown only once.
 
 ```powershell
-python manage.py demo_data
+python manage.py demo_school
 ```
+
+It copies your database first. `python manage.py demo_school --undo` goes back to that copy, and loses anything saved since. For only 6 learners, use `demo_data` instead.
 
 Start Django:
 
@@ -142,7 +144,8 @@ Run these in `backend`, with `myenv` activated:
 | Command | What it does |
 |---|---|
 | `python manage.py test --parallel 2` | Runs the automatic tests |
-| `python manage.py demo_data` | Adds made-up people |
+| `python manage.py demo_school` | Adds a whole made-up school. Add `--undo` to remove it |
+| `python manage.py demo_data` | Adds only 6 made-up learners |
 | `python manage.py check_mpesa` | Checks the M-Pesa keys and any waiting payments |
 | `python manage.py pretend_paybill DEMO001 500` | Pretends a parent paid KES 500 |
 | `python manage.py check_helper` | Asks the AI helper one test question |
