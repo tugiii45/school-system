@@ -4,7 +4,7 @@ import type { Role } from "./api";
 import type { IconName } from "./Icon";
 
 export type Tone = "blue" | "green" | "purple" | "amber" | "red";
-export type Stat = { label: string; value: string; note: string; icon: IconName; tone: Tone; real?: "learners" | "staff" | "classes" | "attendance" };
+export type Stat = { label: string; value: string; note: string; icon: IconName; tone: Tone; real?: "learners" | "staff" | "classes" | "attendance" | "to_mark" | "due" };
 // One cell of a table: plain text, or a coloured badge.
 export type Cell = string | { badge: string; tone: Tone };
 export type Slice = { label: string; percent: number };
@@ -25,7 +25,7 @@ export const dashboards: Record<Role, DashboardData> = {
     stats: [
       { label: "Average Score", value: "76%", note: "This term", icon: "chart", tone: "blue" },
       { label: "Homework Streak", value: "6", note: "On time in a row", icon: "flame", tone: "amber" },
-      { label: "Assignments Due", value: "3", note: "This week", icon: "clipboard", tone: "purple" },
+      { label: "Assignments Due", value: "", note: "", icon: "clipboard", tone: "purple", real: "due" },
       { label: "Attendance", value: "", note: "", icon: "check", tone: "green", real: "attendance" },
       { label: "Fee Balance", value: "KES 12,500", note: "Due 15 Jan", icon: "wallet", tone: "red" },
     ],
@@ -47,21 +47,15 @@ export const dashboards: Record<Role, DashboardData> = {
     stats: [
       { label: "Learners", value: "", note: "In my class", icon: "users", tone: "blue", real: "learners" },
       { label: "Present Today", value: "", note: "", icon: "check", tone: "green", real: "attendance" },
-      { label: "To Mark", value: "12", note: "Submissions", icon: "clipboard", tone: "purple" },
+      { label: "To Mark", value: "", note: "", icon: "clipboard", tone: "purple", real: "to_mark" },
       { label: "On a Streak", value: "21", note: "3 or more on time", icon: "flame", tone: "amber" },
       { label: "Need Support", value: "4", note: "Below expectation", icon: "alert", tone: "red" },
     ],
     table: {
       title: "Recent Submissions",
       page: "assignments",
-      columns: ["Learner", "Assignment", "Status", "Streak", "Date"],
-      rows: [
-        ["Amina H.", "Fractions practice", { badge: "On time", tone: "green" }, "9", "12 Nov 2026"],
-        ["Brian O.", "Fractions practice", { badge: "On time", tone: "green" }, "4", "12 Nov 2026"],
-        ["Cynthia W.", "Insha: Safari yangu", { badge: "Late", tone: "amber" }, "0", "11 Nov 2026"],
-        ["David K.", "Fractions practice", { badge: "On time", tone: "green" }, "6", "11 Nov 2026"],
-        ["Esther M.", "Plant cell diagram", { badge: "Marked", tone: "blue" }, "7", "10 Nov 2026"],
-      ],
+      columns: ["Learner", "Assignment", "Subject", "Status", "Date"],
+      rows: [], // filled in from Django
     },
     chart: { title: "Class Performance", page: "results", caption: "Meeting or above", goodSlices: 2, slices: levels([24, 45, 21, 10]) },
   },

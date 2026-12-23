@@ -40,6 +40,8 @@ INSTALLED_APPS = [
     'accounts',
     'school',
     'attendance',
+    'students',
+    'assignments',
     'rest_framework',
     'corsheaders',
 
@@ -122,6 +124,10 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# Children's work is saved here. It has no public address on purpose:
+# files are only sent by views that check who is asking.
+MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # Email

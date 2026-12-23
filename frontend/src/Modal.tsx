@@ -28,10 +28,11 @@ export function Modal({ title, onClose, children }: ModalProps) {
 }
 
 type FormModalProps = ModalProps & {
-  onSave: (values: Record<string, string>) => Promise<unknown>;
+  onSave: (values: Record<string, string>, form: FormData) => Promise<unknown>;
 };
 
 // A pop-up form. Every input with a "name" is collected and given to onSave.
+// Forms with a file use "form" instead, because it holds the file itself.
 // If Django refuses the data, the reason is shown and the form stays open.
 export function FormModal({ title, onClose, onSave, children }: FormModalProps) {
   const [error, setError] = useState("");
@@ -43,13 +44,14 @@ export function FormModal({ title, onClose, onSave, children }: FormModalProps) 
         onSubmit={async (e) => {
           e.preventDefault();
           const values: Record<string, string> = {};
-          new FormData(e.currentTarget).forEach((value, name) => {
-            values[name] = String(value).trim();
+          const form = new FormData(e.currentTarget);
+          form.forEach((value, name) => {
+            if (typeof value === "string") values[name] = value.trim();
           });
           setBusy(true);
           setError("");
           try {
-            await onSave(values);
+            await onSave(values, form);
             onClose();
           } catch (err) {
             setError(err instanceof Error ? err.message : "Could not save.");

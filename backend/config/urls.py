@@ -27,4 +27,6 @@ urlpatterns = [
     path("api/me/", MeView.as_view()),
     path("api/", include("school.urls")),
     path("api/attendance/", include("attendance.urls")),
+    path("api/assignments/", include("assignments.urls")),
+    path("api/student/", include("students.urls")),
 ]

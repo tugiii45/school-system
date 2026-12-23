@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { getMe, logout } from "./api";
+import { getMe, inStudentView, logout } from "./api";
 import type { User } from "./api";
 import Dashboard from "./Dashboard";
 import Icon from "./Icon";
 import Layout from "./Layout";
 import Login from "./Login";
 import { menus } from "./menus";
+import Assignments from "./pages/Assignments";
 import Attendance from "./pages/Attendance";
+import ChildAssignments from "./pages/ChildAssignments";
 import ChildAttendance from "./pages/ChildAttendance";
 import Children from "./pages/Children";
 import Classes from "./pages/Classes";
@@ -15,21 +17,26 @@ import MyClass from "./pages/MyClass";
 import Notices from "./pages/Notices";
 import People from "./pages/People";
 import Settings from "./pages/Settings";
+import StudentApp from "./student/StudentApp";
 
 // The page name is kept in the address, for example localhost:5173/#fees
 const pageFromAddress = () => window.location.hash.slice(1);
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [student, setStudent] = useState(inStudentView);
+  const [loading, setLoading] = useState(!student);
   const [pageId, setPageId] = useState(pageFromAddress);
 
   useEffect(() => {
+    if (student) return;
     getMe()
       .then(setUser)
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
+  }, [student]);
 
+  useEffect(() => {
     const onHashChange = () => {
       setPageId(pageFromAddress());
       window.scrollTo(0, 0);
@@ -38,6 +45,9 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
+  if (student) {
+    return <StudentApp onExit={() => { logout(); setUser(null); setStudent(false); }} />;
+  }
   if (loading) return <p className="loading">Loading...</p>;
   if (!user) return <Login onLogin={setUser} />;
 
@@ -59,6 +69,10 @@ export default function App() {
       case "people": return <People me={currentUser} />;
       case "my-class": return <MyClass />;
       case "children": return <Children />;
+      case "assignments":
+        return currentUser.role === "parent"
+          ? <ChildAssignments onStudentView={() => { window.location.hash = ""; setStudent(true); }} />
+          : <Assignments />;
       case "attendance":
         return currentUser.role === "parent" ? <ChildAttendance /> : <Attendance role={currentUser.role} />;
       case "notices": return <Notices canWrite={currentUser.role === "admin"} />;

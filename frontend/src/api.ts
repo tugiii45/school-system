@@ -27,6 +27,15 @@ function postJson(path: string, body: object) {
   });
 }
 
+// The student view keeps its own token, and it can't be used for anything else.
+export const inStudentView = () => localStorage.getItem("student") !== null;
+
+export async function enterStudentView(childId: number, pin: string) {
+  const data = await api<{ token: string }>(`/student/children/${childId}/enter/`, "POST", { pin });
+  logout(); // the parent's own login must not stay on the child's screen
+  localStorage.setItem("student", data.token);
+}
+
 export async function login(username: string, password: string): Promise<User> {
   const res = await postJson("/login/", { username, password });
   if (res.status === 401) throw new Error("Wrong username or password.");
@@ -42,6 +51,7 @@ export async function login(username: string, password: string): Promise<User> {
 export function logout() {
   localStorage.removeItem("access");
   localStorage.removeItem("refresh");
+  localStorage.removeItem("student");
 }
 
 // The access token lasts a few minutes. This quietly gets a new one.
@@ -56,13 +66,14 @@ async function refreshToken() {
 
 // Use this for every request that needs a logged-in user.
 export async function apiFetch(path: string, options: RequestInit = {}) {
+  const student = localStorage.getItem("student");
   const send = () => {
     const headers = new Headers(options.headers);
-    headers.set("Authorization", `Bearer ${localStorage.getItem("access")}`);
+    headers.set("Authorization", `Bearer ${student ?? localStorage.getItem("access")}`);
     return request(path, { ...options, headers });
   };
   let res = await send();
-  if (res.status === 401 && (await refreshToken())) res = await send();
+  if (res.status === 401 && !student && (await refreshToken())) res = await send();
   return res;
 }
 
@@ -93,12 +104,30 @@ function errorText(data: unknown): string {
 //   api<Learner[]>("/learners/")
 //   api("/learners/", "POST", { first_name: "Amina" })
 export async function api<T>(path: string, method = "GET", body?: object): Promise<T> {
+  const isForm = body instanceof FormData; // used when sending files
   const res = await apiFetch(path, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    headers: body && !isForm ? { "Content-Type": "application/json" } : undefined,
+    body: isForm ? body : body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(errorText(data));
   return data as T;
+}
+
+// PDFs are private, so they are fetched with the login and then shown in a new tab.
+export async function openPdf(path: string) {
+  // The tab must open right away, or the browser treats it as a pop-up and blocks it.
+  const tab = window.open("", "_blank");
+  try {
+    const res = await apiFetch(path);
+    if (!res.ok) throw new Error("This file could not be opened.");
+    const url = URL.createObjectURL(await res.blob());
+    if (tab) tab.location.href = url;
+    else window.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (err) {
+    tab?.close();
+    throw err;
+  }
 }

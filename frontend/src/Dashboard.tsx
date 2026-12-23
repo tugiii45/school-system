@@ -46,16 +46,27 @@ export default function Dashboard({ user }: { user: User }) {
   const data = dashboards[user.role];
   const summary = useApi<Summary>("/summary/");
   const notices = useApi<Notice[]>("/notices/");
-  const admissions = summary.data?.admissions;
 
-  // Administrators see real admissions. The other tables are still samples.
-  const rows: Cell[][] = user.role !== "admin" ? data.table.rows : (admissions ?? []).map((a) => [
-    a.name,
-    a.classroom,
-    { badge: a.status, tone: a.status === "Active" ? "green" : "amber" },
-    a.admission_number,
-    formatDate(a.admitted_on),
-  ]);
+  // The tables that have real data. Any other role still sees a sample.
+  const realRows: Cell[][] | undefined =
+    user.role === "admin"
+      ? (summary.data?.admissions ?? []).map((a) => [
+          a.name,
+          a.classroom,
+          { badge: a.status, tone: a.status === "Active" ? "green" : "amber" },
+          a.admission_number,
+          formatDate(a.admitted_on),
+        ])
+      : user.role === "teacher"
+        ? (summary.data?.submissions ?? []).map((w) => [
+            w.learner,
+            w.title,
+            w.subject,
+            { badge: w.status, tone: w.status === "Marked" ? "blue" : w.status === "Late" ? "amber" : "green" },
+            formatDate(w.submitted_at),
+          ])
+        : undefined;
+  const rows = realRows ?? data.table.rows;
   const shortcuts = menus[user.role].filter((p) => p.id !== "dashboard").slice(0, 6);
 
   return (
@@ -103,7 +114,7 @@ export default function Dashboard({ user }: { user: User }) {
       <div className="row two">
         <section className="card">
           <div className="card-head">
-            <h2>{data.table.title} {user.role !== "admin" && <SampleTag />}</h2>
+            <h2>{data.table.title} {!realRows && <SampleTag />}</h2>
             <a href={`#${data.table.page}`}>View all</a>
           </div>
           <div className="table-wrap">
@@ -123,7 +134,7 @@ export default function Dashboard({ user }: { user: User }) {
                 ))}
               </tbody>
             </table>
-            {user.role === "admin" && admissions?.length === 0 && <p className="muted none">No learners yet.</p>}
+            {summary.data && realRows?.length === 0 && <p className="muted none">Nothing here yet.</p>}
           </div>
         </section>
 
