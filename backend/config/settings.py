@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'streaks',
     'results',
     'fees',
+    'helper',
     'rest_framework',
     'corsheaders',
 
@@ -175,3 +176,10 @@ MPESA_CALLBACK_SECRET = os.environ.get("MPESA_CALLBACK_SECRET", "").strip()
 
 if MPESA_CALLBACK_BASE:
     ALLOWED_HOSTS += ["localhost", "127.0.0.1", urlparse(MPESA_CALLBACK_BASE).hostname]
+
+# AI homework helper: practice, ollama or claude. See helper/ai.py.
+HELPER_AI = os.environ.get("HELPER_AI", "").strip().lower() or "practice"
+OLLAMA_URL = (os.environ.get("OLLAMA_URL", "").strip() or "http://127.0.0.1:11434").rstrip("/")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "").strip() or "qwen3.5:4b"
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "").strip() or "claude-haiku-5-5"

@@ -1,7 +1,7 @@
 import type { Role, User } from "./api";
 import type { IconName } from "./Icon";
 
-export type Page = { id: string; label: string; icon: IconName; stage?: number; needsClass?: boolean };
+export type Page = { id: string; label: string; icon: IconName; needsClass?: boolean };
 
 export const roleNames: Record<Role, string> = {
   admin: "Administrator",
@@ -12,7 +12,6 @@ export const roleNames: Record<Role, string> = {
 
 const home: Page = { id: "dashboard", label: "Dashboard", icon: "home" };
 
-// "stage" marks a page that is not built yet, and says when it will be.
 const menus: Record<Role, Page[]> = {
   admin: [
     home,
@@ -22,6 +21,7 @@ const menus: Record<Role, Page[]> = {
     { id: "attendance", label: "Attendance", icon: "check" },
     { id: "results", label: "Results", icon: "chart" },
     { id: "fees", label: "Fees", icon: "wallet" },
+    { id: "ai-helper", label: "AI Helper", icon: "spark" },
     { id: "notices", label: "Notice Board", icon: "megaphone" },
     { id: "settings", label: "School Settings", icon: "cap" },
   ],
@@ -32,7 +32,7 @@ const menus: Record<Role, Page[]> = {
     { id: "attendance", label: "Attendance", icon: "check", needsClass: true },
     { id: "assignments", label: "Assignments", icon: "clipboard" },
     { id: "results", label: "Marks", icon: "chart" },
-    { id: "ai-helper", label: "AI Helper Logs", icon: "spark", stage: 8 },
+    { id: "ai-helper", label: "AI Helper Logs", icon: "spark" },
     { id: "notices", label: "Notice Board", icon: "megaphone" },
   ],
   bursar: [
@@ -50,7 +50,7 @@ const menus: Record<Role, Page[]> = {
     { id: "assignments", label: "Assignments", icon: "clipboard" },
     { id: "results", label: "Results", icon: "chart" },
     { id: "fees", label: "Fees", icon: "wallet" },
-    { id: "ai-helper", label: "AI Homework Helper", icon: "spark", stage: 8 },
+    { id: "ai-helper", label: "AI Homework Helper", icon: "spark" },
     { id: "notices", label: "Notice Board", icon: "megaphone" },
   ],
 };

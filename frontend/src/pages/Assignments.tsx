@@ -26,6 +26,8 @@ export default function Assignments() {
       if (file.size === 0) form.delete("pdf"); // no file was chosen
       if (file.size > 10 * 1024 * 1024) throw new Error("The PDF is bigger than 10 MB.");
     }
+    // A box without a tick sends nothing at all, so say "no" clearly.
+    form.set("ai_helper", form.has("ai_helper") ? "true" : "false");
     if (current) await api(`/assignments/${current.id}/`, "PATCH", form);
     else await api("/assignments/", "POST", form);
     await assignments.reload();
@@ -63,7 +65,8 @@ export default function Assignments() {
           <tbody>
             {assignments.data?.map((a) => (
               <tr key={a.id}>
-                <td>{a.title} {a.has_pdf && <span className="badge blue">PDF</span>}</td>
+                <td>{a.title} {a.has_pdf && <span className="badge blue">PDF</span>}{" "}
+                  {!a.ai_helper && <span className="badge amber">No AI helper</span>}</td>
                 <td>{a.subject_name}</td>
                 <td>{a.classroom_name}</td>
                 <td>{formatDate(a.due_date)}</td>
@@ -118,6 +121,9 @@ export default function Assignments() {
           <label>Due date<input name="due_date" type="date" min={current ? undefined : today()} defaultValue={current?.due_date} required /></label>
           <label>Marks out of (empty for comments only)
             <input name="max_marks" type="number" min={1} max={1000} defaultValue={current?.max_marks ?? ""} />
+          </label>
+          <label className="wide tick">
+            <input name="ai_helper" type="checkbox" value="true" defaultChecked={current?.ai_helper ?? true} /> Children may ask the AI helper for hints
           </label>
         </FormModal>
       )}

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { getMe, inStudentView, logout, OfflineError, savedUser } from "./api";
 import type { User } from "./api";
 import Dashboard from "./Dashboard";
-import Icon from "./Icon";
 import Layout from "./Layout";
 import Login from "./Login";
 import { pagesFor } from "./menus";
@@ -13,10 +12,13 @@ import Attendance from "./pages/Attendance";
 import ChildAssignments from "./pages/ChildAssignments";
 import ChildAttendance from "./pages/ChildAttendance";
 import ChildFees from "./pages/ChildFees";
+import ChildHelper from "./pages/ChildHelper";
 import ChildResults from "./pages/ChildResults";
 import Children from "./pages/Children";
 import Classes from "./pages/Classes";
 import FeeStructures from "./pages/FeeStructures";
+import HelperAdmin from "./pages/HelperAdmin";
+import HelperChats from "./pages/HelperChats";
 import Learners from "./pages/Learners";
 import MyClass from "./pages/MyClass";
 import Notices from "./pages/Notices";
@@ -99,18 +101,12 @@ export default function App() {
           : <Assignments />;
       case "attendance":
         return currentUser.role === "parent" ? <ChildAttendance /> : <Attendance user={currentUser} />;
+      case "ai-helper":
+        if (currentUser.role === "parent") return <ChildHelper />;
+        return currentUser.role === "admin" ? <HelperAdmin /> : <HelperChats isClassTeacher={currentUser.is_class_teacher} />;
       case "notices": return <Notices canWrite={currentUser.role === "admin"} />;
       case "settings":
         return <Settings onRename={(name) => setUser({ ...currentUser, school_name: name })} />;
-      default:
-        return (
-          <section className="card empty">
-            <span className="tile blue"><Icon name={page.icon} size={32} /></span>
-            <h2>{page.label}</h2>
-            <p className="muted">This page is built in Stage {page.stage}.</p>
-            <a href="#dashboard">Back to dashboard</a>
-          </section>
-        );
     }
   }
 

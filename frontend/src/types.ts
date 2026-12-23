@@ -130,6 +130,7 @@ export type Summary = {
   in_arrears?: Figure;
   payments?: { id: number; learner: string; method: string; matched: boolean; amount: string; paid_at: string }[];
   badges?: { id: number; name: string; badge: number; date: string }[];
+  worries?: number;
   absences?: { id: number; name: string; date: string; note: string }[];
   admissions?: {
     id: number;
@@ -199,6 +200,7 @@ export type Assignment = {
   learner_count: number;
   submitted_count: number;
   to_mark_count: number;
+  ai_helper: boolean;
 };
 
 export type ClassWork = {
@@ -339,3 +341,46 @@ export type ChildFeesData = {
   phone: string;
   children: (AccountDetail & { id: number; name: string; admission_number: string; waiting: number[] })[];
 };
+
+// The AI homework helper.
+export type HelperQuestion = { id: number; question: string; answer: string; asked_at: string };
+
+export type HelperState = {
+  blocked: string; // why the child can't use it, or empty
+  left: number;
+  practice: boolean;
+  questions: HelperQuestion[];
+  safe_reply: string; // shown once, after a worrying message
+};
+
+export type HelperChat = {
+  id: string;
+  learner_name: string;
+  classroom_name: string;
+  subject: string;
+  title: string;
+  last_at: string;
+  questions: HelperQuestion[];
+};
+
+export type Worry = {
+  id: number;
+  learner_name: string;
+  classroom_name: string;
+  question: string;
+  asked_at: string;
+  followed_up_at: string | null;
+  followed_up_by: string;
+};
+
+export type ChildHelperData = {
+  id: number;
+  name: string;
+  first_name: string;
+  is_active: boolean;
+  has_consent: boolean;
+  allowed: boolean;
+  chats: HelperChat[];
+};
+
+export type HelperSettings = { is_on: boolean; daily_limit: number; service: "practice" | "ollama" | "claude" };

@@ -1,5 +1,5 @@
 import type { User } from "./api";
-import { formatDate, useApi } from "./useApi";
+import { formatDate, plural, useApi } from "./useApi";
 import Calendar from "./Calendar";
 import Donut from "./Donut";
 import Icon from "./Icon";
@@ -91,6 +91,16 @@ export default function Dashboard({ user }: { user: User }) {
       </section>
 
       {summary.error && <p className="error" role="alert">{summary.error}</p>}
+
+      {Boolean(s?.worries) && (
+        <p className="alert" role="alert">
+          <Icon name="alert" />
+          <span>
+            <strong>{s?.worries === 1 ? "A child needs" : "Children need"} your attention.</strong>{" "}
+            {plural(s?.worries ?? 0, "worrying message")} in the homework helper. <a href="#ai-helper">Read now</a>
+          </span>
+        </p>
+      )}
 
       {summary.data?.absences?.map((a) => (
         <p className="alert" role="alert" key={a.id}>

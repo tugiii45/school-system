@@ -42,6 +42,8 @@ class Assignment(models.Model):
     max_marks = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MinValueValidator(1)]
     )
+    # The teacher can switch the AI homework helper off for one assignment.
+    ai_helper = models.BooleanField(default=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
     )

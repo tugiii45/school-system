@@ -33,7 +33,9 @@ class StudentUser:
     is_active = True
     role = "student"
 
-    def __init__(self, learner):
+    def __init__(self, link):
+        learner = link.learner
+        self.link = link  # through which parent the child came in
         self.learner = learner
         self.pk = f"student-{learner.pk}"
 
@@ -60,4 +62,4 @@ class StudentAuthentication(JWTAuthentication):
         )
         if not link:
             raise AuthenticationFailed("The student view is closed for this learner.")
-        return StudentUser(link.learner)
+        return StudentUser(link)

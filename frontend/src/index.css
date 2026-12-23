@@ -364,3 +364,23 @@ dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .stat { flex-direction: column; align-items: flex-start; padding: 14px; }
 }
+
+/* AI homework helper */
+.helper-closed { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.helper-closed > div { flex: 1; min-width: 150px; }
+.helper-closed .error { flex-basis: 100%; }
+.chat { display: grid; gap: 14px; max-height: 60vh; overflow-y: auto; padding: 12px 2px; }
+.talk { display: grid; gap: 8px; }
+.bubble { justify-self: start; max-width: 85%; margin: 0; padding: 10px 14px; border-radius: 4px 14px 14px; background: #f0f3f9; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.mine { justify-self: end; border-radius: 14px 4px 14px 14px; background: #e6effe; }
+.bubble.waiting { color: var(--muted); }
+.bubble.safe { max-width: none; background: #fff0d6; }
+.bubble small { display: block; color: var(--muted); }
+.ask { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.ask textarea { width: 100%; padding: 10px 12px; border: 1px solid #c6d0e2; border-radius: 8px; resize: vertical; }
+.ask small { grid-column: 1 / -1; }
+.plain { display: grid; gap: 6px; padding-left: 20px; margin-top: 10px; list-style: disc; }
+.worries li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.worries li > div { flex: 1; min-width: 200px; }
+.worries .done .notice-body { color: var(--muted); }
+.worries, .muted + .child-homework { margin-top: 12px; }

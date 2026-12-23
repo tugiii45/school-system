@@ -39,6 +39,10 @@ export function formatDate(date: string) {
   return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
+export function formatTime(date: string) {
+  return new Date(date).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
 // "1500.50" becomes KES 1,500.50 and "1000.00" becomes KES 1,000
 export function money(amount: string | number) {
   const value = Number(amount);

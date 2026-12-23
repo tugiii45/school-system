@@ -4,6 +4,7 @@ import { homeworkStatus, Marks, PdfButton } from "../homework";
 import { Celebration } from "../Streak";
 import type { Homework, Streak } from "../types";
 import { formatDate } from "../useApi";
+import Helper from "./Helper";
 import { makePdf } from "./scan";
 import Scanner from "./Scanner";
 import type { Page } from "./Scanner";
@@ -82,6 +83,8 @@ export default function Work({ homework: h, streak, name, onUnsaved, onBack, onS
           <div className="question-pdf"><PdfButton path={`/student/assignments/${h.id}/pdf/`} label="Open the questions (PDF)" /></div>
         )}
       </section>
+
+      <Helper homework={h} />
 
       {!writing && before && streak && <Celebration before={before} now={streak} name={name} homework={h} />}
 

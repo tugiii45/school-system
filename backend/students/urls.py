@@ -1,6 +1,7 @@
 from django.urls import path
 
 from assignments import student_views
+from helper.views import MyHelperView
 from streaks.views import MyStreakView
 
 from . import views
@@ -15,5 +16,6 @@ urlpatterns = [
     path("assignments/", student_views.MyAssignmentsView.as_view()),
     path("assignments/<int:pk>/submit/", student_views.SubmitView.as_view()),
     path("assignments/<int:pk>/pdf/", student_views.QuestionPdfView.as_view()),
+    path("assignments/<int:pk>/helper/", MyHelperView.as_view()),
     path("submissions/<int:pk>/pdf/", student_views.MyPdfView.as_view()),
 ]

@@ -25,7 +25,7 @@ class AssignmentSerializer(serializers.ModelSerializer):
         fields = (
             "id", "classroom", "classroom_name", "subject", "subject_name", "title", "instructions",
             "due_date", "max_marks", "learner_count", "submitted_count", "to_mark_count",
-            "pdf", "remove_pdf", "has_pdf",
+            "pdf", "remove_pdf", "has_pdf", "ai_helper",
         )
 
     def get_has_pdf(self, assignment):
