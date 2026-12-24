@@ -7,6 +7,7 @@ import Layout from "./Layout";
 import Login from "./Login";
 import { pagesFor } from "./menus";
 import { forget, waitingCount } from "./offline";
+import TwoStep from "./TwoStep";
 import Assignments from "./pages/Assignments";
 import Accounts from "./pages/Accounts";
 import Attendance from "./pages/Attendance";
@@ -37,7 +38,7 @@ export default function App() {
   const [student, setStudent] = useState(inStudentView);
   const [loading, setLoading] = useState(!student);
   const [pageId, setPageId] = useState(pageFromAddress);
-  const [changingPassword, setChangingPassword] = useState(false);
+  const [open, setOpen] = useState<"password" | "two-step" | null>(null);
 
   useEffect(() => {
     if (student) return;
@@ -115,9 +116,10 @@ export default function App() {
   }
 
   return (
-    <Layout user={user} page={page.id} onLogout={handleLogout} onPassword={() => setChangingPassword(true)}>
+    <Layout user={user} page={page.id} onLogout={handleLogout} onPassword={() => setOpen("password")} onTwoStep={() => setOpen("two-step")}>
       {showPage(user)}
-      {changingPassword && <ChangePassword username={user.username} onClose={() => setChangingPassword(false)} />}
+      {open === "password" && <ChangePassword username={user.username} onClose={() => setOpen(null)} />}
+      {open === "two-step" && <TwoStep onClose={() => setOpen(null)} />}
     </Layout>
   );
 }

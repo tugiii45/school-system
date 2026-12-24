@@ -29,7 +29,7 @@ export default function Learners() {
   const parentsLearner = learners.data?.find((l) => l.id === parentsOf);
 
   async function save(all: Record<string, string>) {
-    const { parent_mode, parent_id, parent_first_name, parent_last_name, parent_phone, relationship, ...values } = all;
+    const { parent_mode, parent_id, parent_first_name, parent_last_name, parent_phone, parent_email, relationship, ...values } = all;
     const body = {
       ...values,
       classroom: values.classroom || null,
@@ -41,7 +41,7 @@ export default function Learners() {
       const parent =
         parent_mode === "known"
           ? { id: Number(parent_id), relationship }
-          : { first_name: parent_first_name, last_name: parent_last_name, phone: parent_phone, relationship };
+          : { first_name: parent_first_name, last_name: parent_last_name, phone: parent_phone, email: parent_email, relationship };
       const added = await api<{ login: NewLogin | null }>("/learners/admit/", "POST", { learner: body, parent });
       setLogin(added.login);
     }

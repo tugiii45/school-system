@@ -161,7 +161,7 @@ class Command(BaseCommand):
     def user(self, username, first, last, role):
         return User(
             username=username, first_name=first, last_name=last, role=role,
-            password=self.password_hash, phone="0700000000")
+            password=self.password_hash, phone="0700000000", email=f"{username}@example.com")
 
     def person(self, gender=None, names=None):
         """(gender, first name, middle name, family name). Names from one community go together."""

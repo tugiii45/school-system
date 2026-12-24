@@ -58,7 +58,7 @@ a { color: var(--blue); text-decoration: none; font-weight: 600; }
 .sidebar nav a, .menu-button, .logout { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 8px; color: var(--ink); font-weight: 500; text-align: left; }
 .sidebar nav a:hover, .menu-button:hover { background: #eef4fe; }
 .sidebar nav a[aria-current] { background: var(--blue); color: #fff; }
-.menu-button { margin-top: auto; }
+a + .menu-button { margin-top: auto; }
 .logout { color: #bf2438; }
 .logout:hover { background: #fde6e9; }
 .backdrop { display: none; }
@@ -421,3 +421,9 @@ dialog > p { margin-bottom: 12px; }
 .password-form { display: grid; gap: 16px; }
 .password-form label { font-weight: 600; }
 .password-form input:not(.hidden) { width: 100%; padding: 11px 70px 11px 12px; border: 1px solid #a9b7cf; border-radius: 8px; font-size: 16px; }
+
+/* 2-step verification */
+.qr { display: block; width: min(220px, 100%); margin: 0 auto; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.secret { font-size: 17px; font-weight: 700; letter-spacing: 1px; overflow-wrap: anywhere; user-select: all; }
+.recovery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; padding: 14px 16px; border-radius: 10px; background: #f0f4fc; font-size: 17px; font-weight: 700; user-select: all; }
+.button-link { padding: 12px 16px; text-align: center; text-decoration: none; }

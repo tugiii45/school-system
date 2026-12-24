@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { login, schoolName } from "./api";
+import { CodeNeededError, login, schoolName } from "./api";
 import type { User } from "./api";
 import Icon from "./Icon";
 import { anyWaiting } from "./offline";
@@ -9,6 +9,8 @@ import schoolPhoto from "./assets/school.jpg";
 export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [codeStep, setCodeStep] = useState(false); // 2-step verification: now the code
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -29,32 +31,63 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
           setError("");
           setBusy(true);
           try {
-            onLogin(await login(username, password));
+            onLogin(await login(username, password, codeStep ? code : ""));
           } catch (err) {
-            setError(err instanceof Error ? err.message : "Login failed.");
+            const first = err instanceof CodeNeededError && !codeStep;
+            if (err instanceof CodeNeededError) {
+              setCodeStep(true);
+              setCode("");
+            }
+            setError(first ? "" : err instanceof Error ? err.message : "Login failed.");
             setBusy(false);
           }
         }}
       >
-        <div>
-          <h1>Log in</h1>
-          <p className="muted">Use the account your school gave you.</p>
-        </div>
-        {anyWaiting() && <p className="warning">Attendance is waiting on this device. Log in to send it.</p>}
-        <label>
-          Username
-          <input autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} required />
-        </label>
-        <PasswordInput label="Password" autoComplete="current-password" value={password} onChange={setPassword} />
+        {codeStep ? (
+          <CodeStep code={code} onChange={setCode} />
+        ) : (
+          <>
+            <div>
+              <h1>Log in</h1>
+              <p className="muted">Use the account your school gave you.</p>
+            </div>
+            {anyWaiting() && <p className="warning">Attendance is waiting on this device. Log in to send it.</p>}
+            <label>
+              Username
+              <input autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} required />
+            </label>
+            <PasswordInput label="Password" autoComplete="current-password" value={password} onChange={setPassword} />
+          </>
+        )}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" type="submit" disabled={busy}>
-          {busy ? "Logging in..." : "Log in"}
+          {busy ? "Logging in..." : codeStep ? "Continue" : "Log in"}
         </button>
-        <div className="login-help muted">
-          <p><strong>Forgot your password?</strong> Ask the school office for a new one.</p>
-          <p><strong>Learners:</strong> ask your parent to log in and open your page.</p>
-        </div>
+        {codeStep ? (
+          <button type="button" className="link" onClick={() => { setCodeStep(false); setPassword(""); setError(""); }}>Back</button>
+        ) : (
+          <div className="login-help muted">
+            <p><strong>Forgot your password?</strong> Ask the school office for a new one.</p>
+            <p><strong>Learners:</strong> ask your parent to log in and open your page.</p>
+          </div>
+        )}
       </form>
     </div>
+  );
+}
+
+function CodeStep({ code, onChange }: { code: string; onChange: (code: string) => void }) {
+  return (
+    <>
+      <div>
+        <h1>Type your code</h1>
+        <p className="muted">Open your authenticator app and type the 6 numbers it shows for this school.</p>
+      </div>
+      <label>
+        Code
+        <input autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={20} value={code} onChange={(e) => onChange(e.target.value)} required autoFocus />
+      </label>
+      <p className="muted">Lost your phone? Type one of your recovery codes instead, or ask the school office.</p>
+    </>
   );
 }

@@ -163,7 +163,8 @@ class AdmitView(APIView):
         user = parent.get("id")
         if not user:
             user, password = new_parent(
-                parent["first_name"], parent["last_name"], parent["phone"], usernames()
+                parent["first_name"], parent["last_name"], parent["phone"], usernames(),
+                parent.get("email", ""),
             )
             user.save()
             login = {

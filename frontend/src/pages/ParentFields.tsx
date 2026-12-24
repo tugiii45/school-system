@@ -23,6 +23,7 @@ export default function ParentFields() {
           <label>Parent's first name<input name="parent_first_name" maxLength={150} autoComplete="off" required /></label>
           <label>Parent's last name<input name="parent_last_name" maxLength={150} autoComplete="off" required /></label>
           <label>Parent's phone<input name="parent_phone" type="tel" maxLength={20} placeholder="0712 345 678" autoComplete="off" required /></label>
+          <label>Parent's email (optional)<input name="parent_email" type="email" autoComplete="off" /></label>
         </>
       )}
       {mode === "known" && (

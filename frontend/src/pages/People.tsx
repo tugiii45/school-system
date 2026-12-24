@@ -12,6 +12,7 @@ export default function People({ me }: { me: User }) {
   const users = useApi<Account[]>("/users/");
   const [role, setRole] = useState("");
   const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
   const [editing, setEditing] = useState<Account | "new" | null>(null);
 
   const current = editing === "new" ? null : editing;
@@ -21,6 +22,17 @@ export default function People({ me }: { me: User }) {
       (!role || u.role === role) &&
       `${u.first_name} ${u.last_name} ${u.username} ${u.phone}`.toLowerCase().includes(words),
   );
+
+  async function twoStepOff(user: Account) {
+    if (!window.confirm(`Turn off 2-step verification for ${user.first_name} ${user.last_name}? First make sure it is really them, for example by calling the phone number we have.`)) return;
+    setError("");
+    try {
+      await api(`/users/${user.id}/two-step-off/`, "POST");
+      await users.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not turn it off.");
+    }
+  }
 
   async function save({ password, is_active, ...rest }: Record<string, string>) {
     const body = {
@@ -46,7 +58,7 @@ export default function People({ me }: { me: User }) {
           {roles.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </div>
-      {users.error && <p className="error" role="alert">{users.error}</p>}
+      {(error || users.error) && <p className="error" role="alert">{error || users.error}</p>}
       <div className="table-wrap">
         <table>
           <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Phone</th><th>Account</th><th><span className="hidden">Actions</span></th></tr></thead>
@@ -57,8 +69,12 @@ export default function People({ me }: { me: User }) {
                 <td>{u.username}</td>
                 <td>{roleNames[u.role]}</td>
                 <td>{u.phone || <span className="muted">None</span>}</td>
-                <td><span className={`badge ${u.is_active ? "green" : "red"}`}>{u.is_active ? "On" : "Off"}</span></td>
+                <td><span className={`badge ${u.is_active ? "green" : "red"}`}>{u.is_active ? "On" : "Off"}</span>{" "}
+                  {u.two_step && <span className="badge blue">2-step</span>}</td>
                 <td className="row-actions">
+                  {u.two_step && u.id !== me.id && (
+                    <button className="link" onClick={() => void twoStepOff(u)} aria-label={`Turn off 2-step verification for ${u.username}`}>Turn off 2-step</button>
+                  )}
                   <button className="link" onClick={() => setEditing(u)} aria-label={`Edit ${u.username}`}>Edit</button>
                 </td>
               </tr>
@@ -74,7 +90,7 @@ export default function People({ me }: { me: User }) {
           <label>Last name<input name="last_name" defaultValue={current?.last_name} maxLength={150} required /></label>
           <label>Username<input name="username" defaultValue={current?.username} maxLength={150} autoComplete="off" required /></label>
           <label>Phone<input name="phone" type="tel" defaultValue={current?.phone} maxLength={15} /></label>
-          <label>Email<input name="email" type="email" defaultValue={current?.email} /></label>
+          <label>Email (optional)<input name="email" type="email" defaultValue={current?.email} /></label>
           {current?.id !== me.id && (
             <label>Role
               <select name="role" defaultValue={current?.role ?? ""} required>

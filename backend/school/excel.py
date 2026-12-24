@@ -8,6 +8,8 @@ import zipfile
 from datetime import date, datetime
 from io import BytesIO
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 from django.utils import timezone
 from openpyxl import Workbook, load_workbook
@@ -38,10 +40,12 @@ COLUMNS = [
     ("Parent 1 first name", "p1_first", False),
     ("Parent 1 last name", "p1_last", False),
     ("Parent 1 phone", "p1_phone", False),
+    ("Parent 1 email", "p1_email", False),
     ("Parent 1 relationship", "p1_relationship", False),
     ("Parent 2 first name", "p2_first", False),
     ("Parent 2 last name", "p2_last", False),
     ("Parent 2 phone", "p2_phone", False),
+    ("Parent 2 email", "p2_email", False),
     ("Parent 2 relationship", "p2_relationship", False),
 ]
 GENDERS = {"f": "F", "female": "F", "girl": "F", "m": "M", "male": "M", "boy": "M"}
@@ -113,13 +117,13 @@ def template():
         "2. The dark blue columns must be filled in. The others can stay empty.",
         "3. Gender: F or M. Dates: day/month/year, for example 14/05/2016.",
         "4. Class: write the grade and the stream, for example Grade 5 East or PP1 West.",
-        "5. A parent needs a first name, a last name and a phone number.",
+        "5. A parent needs a first name, a last name and a phone number. Add their email if they have one.",
         "6. Relationship: Mother, Father or Guardian.",
         "7. Brothers and sisters: write the same parent name and phone number on each child's row. "
         "The parent gets one login for all of them.",
         "8. Delete this file when you are done. It holds personal details.",
         "",
-        "Example: 1023 | Amina | Wanjiru | Hassan | F | Grade 5 East | 14/05/2016 | | | Fatuma | Hassan | 0700000000 | Mother",
+        "Example: 1023 | Amina | Wanjiru | Hassan | F | Grade 5 East | 14/05/2016 | | | Fatuma | Hassan | 0700000000 | fatuma@example.com | Mother",
     ):
         guide.append([line])
     guide["A1"].font = Font(bold=True, size=14)
@@ -283,9 +287,9 @@ class Import:
     def read_parent(self, number, text, which):
         """Returns (phone, relationship), or None when there is no parent here."""
         label = f"Parent {which[1]}"
-        first, last, typed, relationship = (
-            text.get(f"{which}_{part}", "") for part in ("first", "last", "phone", "relationship"))
-        if not (first or last or typed):
+        first, last, typed, email, relationship = (
+            text.get(f"{which}_{part}", "") for part in ("first", "last", "phone", "email", "relationship"))
+        if not (first or last or typed or email):
             return None
         phone = clean_phone(typed)
         if not first or not last or not typed:
@@ -297,6 +301,12 @@ class Import:
         if len(first) > 150 or len(last) > 150:
             self.problem(number, f"{label}'s name is too long.")
             return None
+        if email:
+            try:
+                validate_email(email)
+            except DjangoValidationError:
+                self.problem(number, f'{label}: "{email}" is not an email address.')
+                return None
         relationship = relationship.lower() or "guardian"
         if relationship not in Guardianship.Relationship.values:
             self.problem(number, f"{label}'s relationship must be Mother, Father or Guardian.")
@@ -308,6 +318,7 @@ class Import:
             if not same_name(parent["name"], name):
                 self.problem(
                     number, f"{phone} belongs to {parent['name']} in row {parent['row']}, but to {name} here.")
+            parent["email"] = parent["email"] or email
             return phone, relationship
         accounts = self.accounts.get(phone, [])
         user = next((u for u in accounts if same_name(u.get_full_name(), name)), None)
@@ -315,7 +326,7 @@ class Import:
             self.problem(number, f"{phone} already belongs to {accounts[0].get_full_name()}, not {name}.")
         elif user and not user.is_active:
             self.problem(number, f"{name}'s account is switched off. Switch it on first, in Staff & Parents.")
-        self.parents[phone] = {"name": name, "first": first, "last": last, "row": number, "user": user}
+        self.parents[phone] = {"name": name, "first": first, "last": last, "email": email, "row": number, "user": user}
         return phone, relationship
 
     def summary(self):
@@ -326,6 +337,8 @@ class Import:
             "new_parents": new,
             "known_parents": len(used) - new,
             "without_parent": self.without_parent,
+            "without_email": sum(
+                1 for phone in used if not self.parents[phone]["user"] and not self.parents[phone]["email"]),
             "already_here": self.already_here,
             "new_classes": [
                 f"{Classroom.Grade(grade).label} {stream}".strip()
@@ -344,7 +357,8 @@ class Import:
             for phone, _ in links:
                 parent = self.parents[phone]
                 if not parent["user"]:
-                    parent["user"], password = new_parent(parent["first"], parent["last"], phone, taken)
+                    parent["user"], password = new_parent(
+                        parent["first"], parent["last"], phone, taken, parent["email"])
                     new.append(parent["user"])
                     logins[phone] = {
                         "name": parent["name"], "children": [],

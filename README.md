@@ -25,6 +25,7 @@ One person can be both a class teacher and a subject teacher with the same login
 - **Streaks** for handing in on time, with badges and 2 freezes each term. A teacher can excuse a child who was sick.
 - **Offline attendance.** The register is kept on the device and sent when the internet is back.
 - **Report cards** as PDFs, with 4 mark levels that the school sets.
+- **2-step verification** with a QR code and recovery codes.
 - **Quick setup:** import all learners and parents from Excel.
 - **Fees** with receipts, statements and M-Pesa (Safaricom's test sandbox for now).
 - **AI homework helper** that is told to give hints, not answers. The parent must allow it, and the school sees worrying messages.
@@ -199,6 +200,8 @@ school-system/
 - Django checks the user's role on every request. Hiding a menu item is never the only protection.
 - Parents see only their own children, and teachers see only the classes and subjects they teach.
 - A password from the office works only until the first login. Changing a password logs out all other devices.
+- Five wrong passwords pause an account for 15 minutes, on the app and on `/admin/`.
+- Anyone can turn on 2-step verification from the menu, with Google Authenticator or a similar app. Administrators and bursars should always use it.
 - The child's login opens only the child's own pages. Five wrong PINs lock it for 15 minutes.
 - Homework files have no public address. Django checks who is asking before it sends one.
 - Before a question goes to the AI, the child's own name, phone numbers and emails are removed.
@@ -207,6 +210,7 @@ school-system/
 ## Before launch
 
 - [x] Let users change their own passwords (the office resets forgotten ones)
+- [x] Limit wrong passwords, and offer 2-step verification
 - [ ] Keep logins in protected cookies instead of browser storage
 - [ ] Use a new `SECRET_KEY` from `.env`, turn off `DEBUG`, and set the real site address
 - [ ] Move from SQLite to PostgreSQL

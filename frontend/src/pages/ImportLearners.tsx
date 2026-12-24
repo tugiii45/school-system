@@ -115,6 +115,7 @@ export default function ImportLearners({ onSaved, onClose }: Props) {
             <li>{plural(found.learners, "learner")}</li>
             <li>{plural(found.new_parents, "new parent login")}{found.known_parents > 0 && `, and ${plural(found.known_parents, "parent")} already here`}</li>
             {found.new_classes.length > 0 && <li>New classes: {found.new_classes.join(", ")}. If one is a typing mistake, correct it in Excel first.</li>}
+            {found.without_email > 0 && <li>{plural(found.without_email, "new parent")} without an email. That is fine, they can still log in.</li>}
             {found.without_parent > 0 && <li>{plural(found.without_parent, "learner")} without a parent. You can add the parent later.</li>}
             {found.already_here > 0 && <li>{plural(found.already_here, "learner")} already in the system. They will be left as they are.</li>}
           </ul>

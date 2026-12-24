@@ -5,10 +5,10 @@ import Icon from "./Icon";
 import { pagesFor, roleNames } from "./menus";
 import OfflineBar from "./OfflineBar";
 
-type Props = { user: User; page: string; onLogout: () => void; onPassword: () => void; children: ReactNode };
+type Props = { user: User; page: string; onLogout: () => void; onPassword: () => void; onTwoStep: () => void; children: ReactNode };
 
 // The frame around every page: blue sidebar, top bar and footer.
-export default function Layout({ user, page, onLogout, onPassword, children }: Props) {
+export default function Layout({ user, page, onLogout, onPassword, onTwoStep, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(() => window.innerWidth > 900);
   const [search, setSearch] = useState("");
   const pages = pagesFor(user);
@@ -42,6 +42,9 @@ export default function Layout({ user, page, onLogout, onPassword, children }: P
           ))}
           <button className="menu-button" onClick={() => { closeOnPhone(); onPassword(); }}>
             <Icon name="lock" /> Change password
+          </button>
+          <button className="menu-button" onClick={() => { closeOnPhone(); onTwoStep(); }}>
+            <Icon name="shield" /> 2-step verification
           </button>
           <button className="logout" onClick={onLogout}>
             <Icon name="logout" /> Log out

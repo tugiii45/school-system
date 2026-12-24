@@ -179,7 +179,7 @@ class SchoolTests(APITestCase):
     def test_admin_creates_account_that_can_log_in(self):
         res = self.call(self.admin, "post", "users/", {
             "username": "new1", "first_name": "New", "last_name": "Teacher",
-            "role": "teacher", "password": "zebra-lamp-44"})
+            "role": "teacher", "email": "n@example.com", "password": "zebra-lamp-44"})
         self.assertEqual(res.status_code, 201)
         self.assertNotIn("password", res.data)
         self.client.force_authenticate(None)
@@ -188,8 +188,9 @@ class SchoolTests(APITestCase):
 
     def test_weak_password_is_refused(self):
         res = self.call(self.admin, "post", "users/", {
-            "username": "new1", "first_name": "N", "last_name": "T", "role": "teacher", "password": "12345678"})
-        self.assertEqual(res.status_code, 400)
+            "username": "new1", "first_name": "N", "last_name": "T", "role": "teacher",
+            "email": "n@example.com", "password": "12345678"})
+        self.assertIn("password", res.data)
 
     def test_admin_cannot_lock_self_out_or_take_over_superuser(self):
         for change in ({"role": "parent"}, {"is_active": False}):

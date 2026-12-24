@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from school.models import Classroom, School
 
+from .login import forget_tries, password_key
 from .models import User
 
 
@@ -32,17 +33,22 @@ class UserSerializer(serializers.ModelSerializer):
     # write_only: a password can be sent to Django but is never sent back.
     password = serializers.CharField(write_only=True, required=False, validators=[validate_password])
 
+    two_step = serializers.SerializerMethodField()
+
     class Meta:
         model = User
         fields = (
             "id", "username", "first_name", "last_name", "email", "phone",
-            "role", "is_active", "password",
+            "role", "is_active", "password", "two_step",
         )
         extra_kwargs = {
             "first_name": {"required": True, "allow_blank": False},
             "last_name": {"required": True, "allow_blank": False},
             "role": {"required": True},
         }
+
+    def get_two_step(self, user):
+        return hasattr(user, "two_step") and user.two_step.is_on
 
     def validate(self, data):
         me = self.context["request"].user
@@ -69,6 +75,7 @@ class UserSerializer(serializers.ModelSerializer):
         if password:
             user.set_password(password)
             user.must_change_password = True
+            forget_tries(password_key(user.username))  # ends a pause
         return super().update(user, data)
 
 
@@ -91,3 +98,14 @@ class PasswordSerializer(serializers.Serializer):
         except DjangoValidationError as error:
             raise serializers.ValidationError({"new_password": error.messages})
         return data
+
+
+class LoginSerializer(serializers.Serializer):
+    username = serializers.CharField(max_length=150)
+    password = serializers.CharField(max_length=128, trim_whitespace=False)
+    code = serializers.CharField(max_length=20, required=False, allow_blank=True)
+
+
+class SecuritySerializer(serializers.Serializer):
+    password = serializers.CharField(max_length=128, required=False, trim_whitespace=False)
+    code = serializers.CharField(max_length=20, required=False)

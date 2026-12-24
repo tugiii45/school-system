@@ -50,11 +50,14 @@ export async function enterStudentView(childId: number, pin: string) {
   localStorage.setItem("student", data.token);
 }
 
-export async function login(username: string, password: string): Promise<User> {
-  const res = await postJson("/login/", { username, password });
-  if (res.status === 401) throw new Error("Wrong username or password.");
-  if (!res.ok) throw new Error("Something went wrong. Please try again.");
-  const data = await res.json();
+// Thrown when the password is right, but the account also needs a code from the phone.
+export class CodeNeededError extends Error {}
+
+export async function login(username: string, password: string, code = ""): Promise<User> {
+  const res = await postJson("/login/", { username, password, code });
+  const data = await res.json().catch(() => null);
+  if (data?.needs_code) throw new CodeNeededError(data.detail);
+  if (!res.ok) throw new Error(data?.detail ?? "Something went wrong. Please try again.");
   localStorage.setItem("access", data.access);
   localStorage.setItem("refresh", data.refresh);
   const user = await getMe();

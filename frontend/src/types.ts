@@ -10,6 +10,7 @@ export type Account = {
   phone: string;
   role: Role;
   is_active: boolean;
+  two_step: boolean;
 };
 
 export type Classroom = {
@@ -393,6 +394,7 @@ export type ImportResult = {
   new_parents: number;
   known_parents: number;
   without_parent: number;
+  without_email: number;
   already_here: number;
   new_classes: string[];
   problem_count: number;

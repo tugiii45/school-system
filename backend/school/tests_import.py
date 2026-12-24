@@ -15,11 +15,11 @@ from .models import Classroom, Guardianship, Learner, School
 
 HEADINGS = [heading for heading, _, _ in excel.COLUMNS]
 AMINA = ["1023", "Amina", "Wanjiru", "Hassan", "F", "Grade 5 East", "14/05/2016", "", "",
-         "Fatuma", "Hassan", "0712345678", "Mother"]
+         "Fatuma", "Hassan", "0712345678", "fatuma@example.com", "Mother"]
 
 
 def row(**changes):
-    values = dict(zip([name for _, name, _ in excel.COLUMNS], AMINA + [""] * 4))
+    values = dict(zip([name for _, name, _ in excel.COLUMNS], AMINA + [""] * 5))
     values.update(changes)
     return list(values.values())
 
@@ -52,7 +52,7 @@ class AddingFamiliesTests(APITestCase):
         return self.client.post("/api/learners/admit/", {
             "learner": {"admission_number": number, "first_name": "Brian", "last_name": "Otieno",
                         "gender": "M", "classroom": self.room.id},
-            "parent": {"relationship": "mother", **parent}}, format="json")
+            "parent": {"relationship": "mother", "email": "m@example.com", **parent}}, format="json")
 
     # --- the form
 
@@ -74,6 +74,10 @@ class AddingFamiliesTests(APITestCase):
         child = self.client.get("/api/children/").data[0]
         self.assertEqual((child["full_name"], child["consent_at"]), ("Brian Otieno", None))
 
+    def test_parent_without_an_email(self):
+        res = self.admit({"first_name": "Mary", "last_name": "Otieno", "phone": "0712345678", "email": ""})
+        self.assertEqual(res.status_code, 201)
+
     def test_second_child_uses_the_same_parent(self):
         self.admit({"first_name": "Mary", "last_name": "Otieno", "phone": "0712345678"})
         again = self.admit({"first_name": "Mary", "last_name": "Otieno", "phone": "712345678"}, "78")
@@ -89,6 +93,7 @@ class AddingFamiliesTests(APITestCase):
             ({"first_name": "Mary", "phone": "0712345678"}, "77"),
             ({"first_name": "Mary", "last_name": "Otieno", "phone": "0712345678"}, ""),
             ({"id": self.teacher.id}, "77"),
+            ({"first_name": "Mary", "last_name": "Otieno", "phone": "0712345678", "email": "x@"}, "77"),
         ):
             self.assertEqual(self.admit(parent, number).status_code, 400)
         self.assertFalse(Learner.objects.exists() or User.objects.filter(role="parent").exists())
@@ -113,13 +118,15 @@ class AddingFamiliesTests(APITestCase):
             row(admission_number=1024.0, first_name="Ali", gender="boy", classroom="6 Blue",
                 date_of_birth=date(2015, 3, 2), p1_phone=712345678,
                 p2_first="Omar", p2_last="Hassan", p2_phone="+254111222333", p2_relationship="father"),
-            row(admission_number="1025", first_name="Zawadi", p1_first="", p1_last="", p1_phone=""),
+            row(admission_number="1025", first_name="Zawadi", p1_first="", p1_last="", p1_phone="", p1_email=""),
             save=True)
         self.assertEqual(res.status_code, 200)
         ali = Learner.objects.get(admission_number="1024")
         self.assertEqual((ali.gender, str(ali.classroom), ali.date_of_birth), ("M", "Grade 6 Blue", date(2015, 3, 2)))
         self.assertEqual(Learner.objects.get(admission_number="1023").classroom, self.room)
         fatuma = User.objects.get(username="0712345678")
+        self.assertEqual(fatuma.email, "fatuma@example.com")
+        self.assertEqual(res.data["without_email"], 1)
         self.assertEqual((fatuma.children.count(), Guardianship.objects.count()), (2, 3))
         self.assertFalse(Guardianship.objects.exclude(consent_at=None).exists())
         self.assertEqual(res.data["without_parent"], 1)
@@ -147,7 +154,7 @@ class AddingFamiliesTests(APITestCase):
             ({"first_name": ""}, "First name is empty"), ({"classroom": "Upper"}, "not clear"),
             ({"classroom": "Grade 15"}, "not clear"), ({"date_of_birth": "31/02/2016"}, "not a date"),
             ({"date_of_birth": "01/01/2090"}, "can't be"), ({"p1_phone": "0201234"}, "mobile number"),
-            ({"p1_last": ""}, "needs a first name"), ({"p1_relationship": "aunt"}, "Mother, Father"),
+            ({"p1_last": ""}, "needs a first name"), ({"p1_email": "x@"}, "not an email"), ({"p1_relationship": "aunt"}, "Mother, Father"),
             ({"first_name": "A" * 61}, "too long"),
         ):
             self.assertIn(words, self.problems(row(**changes)), changes)

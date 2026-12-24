@@ -32,7 +32,7 @@ def parents_by_phone():
     return found
 
 
-def new_parent(first_name, last_name, phone, taken):
+def new_parent(first_name, last_name, phone, taken, email=""):
     """An unsaved parent account, and its first password.
 
     The username is the phone number. "taken" holds the usernames in use, in small letters.
@@ -48,6 +48,7 @@ def new_parent(first_name, last_name, phone, taken):
     hasher = PBKDF2PasswordHasher()
     user = User(
         username=username, first_name=first_name, last_name=last_name, phone=phone, role="parent",
+        email=email,
         password=hasher.encode(password, hasher.salt(), iterations=20_000),
         must_change_password=True,
     )

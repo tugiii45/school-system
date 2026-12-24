@@ -165,6 +165,7 @@ class AdmitParentSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=150, required=False)
     last_name = serializers.CharField(max_length=150, required=False)
     phone = serializers.CharField(max_length=20, required=False)
+    email = serializers.EmailField(required=False, allow_blank=True)
     relationship = serializers.ChoiceField(choices=Guardianship.Relationship.choices)
 
     def validate(self, data):
