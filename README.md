@@ -6,11 +6,13 @@ A school management system for Kenyan schools, built with **Django** and **React
 
 ![The administrator's dashboard](docs/dashboard.png)
 
+**In this file:** [What it does](#what-it-does) | [Run it](#run-it-on-your-computer) | [Accounts and logins](#accounts-and-logins) | [Settings](#settings) | [Commands](#useful-commands) | [Problems](#common-problems) | [Where things are](#where-things-are) | [Privacy](#privacy-and-safety) | [Before launch](#before-launch)
+
 ## What it does
 
 | Who | What they can do |
 |---|---|
-| **Administrator** | Add learners, staff, classes, streams, subjects and terms. Assign teachers. Set exams, mark levels and fees. Post notices. |
+| **Administrator** | Add learners, parents, staff, classes, streams, subjects and terms. Assign teachers. Set exams, mark levels and fees. Post notices. |
 | **Class teacher** | Mark the register, even without internet. Set and mark homework in every subject for their class. Enter marks and write report card comments. |
 | **Subject teacher** | Set and mark homework, and enter marks, for their own subjects. |
 | **Bursar** | Set fee structures, record payments, match M-Pesa payments, and follow up arrears. |
@@ -25,8 +27,8 @@ One person can be both a class teacher and a subject teacher with the same login
 - **Streaks** for handing in on time, with badges and 2 freezes each term. A teacher can excuse a child who was sick.
 - **Offline attendance.** The register is kept on the device and sent when the internet is back.
 - **Report cards** as PDFs, with 4 mark levels that the school sets.
-- **2-step verification** with a QR code and recovery codes.
-- **Quick setup:** import all learners and parents from Excel.
+- **Quick setup.** Add a child and parent in one form, or import a whole school from Excel.
+- **Safe logins** with one-time first passwords, a limit on wrong tries, and 2-step verification.
 - **Fees** with receipts, statements and M-Pesa (Safaricom's test sandbox for now).
 - **AI homework helper** that is told to give hints, not answers. The parent must allow it, and the school sees worrying messages.
 
@@ -36,7 +38,7 @@ One person can be both a class teacher and a subject teacher with the same login
 
 ## Built with
 
-- **Backend:** Python, Django, Django REST Framework, Simple JWT, ReportLab, SQLite
+- **Backend:** Python, Django, Django REST Framework, Simple JWT, ReportLab (PDFs), openpyxl (Excel), PyOTP (2-step codes), SQLite
 - **Frontend:** React, TypeScript, Vite
 
 ## Run it on your computer
@@ -97,11 +99,50 @@ Parents don't register themselves, because the school must confirm who they are.
 
 A new parent's username is their phone number. The first password is shown only once. At the first login the parent chooses their own password, then gives consent on **My Children**.
 
+The filled-in Excel file and the list of parent logins hold private details. Keep them out of this folder, and delete them when you are done.
+
 ### 4. Try the child's view
 
 1. Log in as a parent and give consent on **My Children**.
 2. On **Assignments**, choose a 4-number PIN for the child.
 3. Click **Open (name)'s view** and type the PIN.
+
+### After getting new code
+
+Whenever you pull changes, run these before starting the app:
+
+```powershell
+cd backend
+myenv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+cd ..\frontend
+npm install
+```
+
+## Accounts and logins
+
+| What happened | What to do |
+|---|---|
+| **New parent or staff member** | The administrator makes the account. The first password works only until they choose their own at the first login. |
+| **Wants a new password** | Menu > **Change password**. Their other devices are logged out. |
+| **Forgot the password** | The administrator sets a new one in **Staff & Parents > Edit**. |
+| **Too many wrong passwords** | Wait 15 minutes, or get a new password from the administrator. |
+| **Wants 2-step verification** | Menu > **2-step verification**, then scan the QR code with Google Authenticator. Save the recovery codes. |
+| **Lost the phone** | Log in with a recovery code. Without one, the administrator clicks **Turn off 2-step** in **Staff & Parents**. |
+
+Always check who is asking before you reset a password or turn off 2-step verification, for example by calling the phone number already in the system.
+
+An email is optional. The app doesn't send emails. Google Authenticator only shows it as the account name.
+
+**If you are the only administrator** and you are locked out, run one of these in `backend`:
+
+```powershell
+python manage.py changepassword YOUR_USERNAME
+python manage.py shell -c "from accounts.models import TwoStep; TwoStep.objects.filter(user__username='YOUR_USERNAME').delete()"
+```
+
+The first sets a new password. The second turns off your 2-step verification.
 
 ## Settings
 
@@ -146,8 +187,6 @@ ollama pull qwen3.5:4b
 python manage.py check_helper
 ```
 
-If it runs out of memory, close other programs, check that the Windows page file is on, or use the smaller `qwen3.5:2b`.
-
 ## Useful commands
 
 Run these in `backend`, with `myenv` activated:
@@ -170,14 +209,26 @@ Run these in `frontend`:
 | `npm run build` | Checks the types and builds the app |
 | `npm run preview` | Shows the built app on port 4173. Use it to test opening the app offline |
 
+## Common problems
+
+| Problem | Fix |
+|---|---|
+| `ModuleNotFoundError` when Django starts | Activate `myenv`, then run `pip install -r requirements.txt`. |
+| `no such column` or `no such table` | Run `python manage.py migrate`. |
+| "Can't reach the server" on the login page | Start Django. Then check that the address is exactly `http://localhost:5173`. |
+| Port 5173 is in use | Close the other terminal that runs `npm run dev`. |
+| 2-step codes are always refused | Set the clock to automatic, on the phone and on the computer that runs Django. |
+| The AI helper can't answer | Run `python manage.py check_helper`. It says what is wrong. |
+| Ollama runs out of memory | Close other programs, check that the Windows page file is on, or use the smaller `qwen3.5:2b`. |
+
 ## Where things are
 
 ```
 school-system/
 ├── backend/
 │   ├── config/        settings and main addresses
-│   ├── accounts/      users, roles and permissions
-│   ├── school/        learners, classes, subjects, terms, notices
+│   ├── accounts/      users, roles, logins and 2-step verification
+│   ├── school/        learners, classes, subjects, terms, notices, Excel import
 │   ├── students/      the child's PIN and login
 │   ├── attendance/    registers
 │   ├── assignments/   homework, handing in and marking
@@ -222,4 +273,4 @@ school-system/
 - [ ] Test on real phones and weak internet
 - [ ] Remove `db.sqlite3` from the old Git history
 
-**Later:** SMS to parents, timetable, expenses, KEMIS export, and a record of who changed what.
+**Later:** long lists in pages, SMS to parents, timetable, expenses, KEMIS export, and a record of who changed what.
