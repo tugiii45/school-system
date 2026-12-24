@@ -55,10 +55,11 @@ a { color: var(--blue); text-decoration: none; font-weight: 600; }
 .brand { display: grid; justify-items: center; gap: 2px; padding: 22px 16px; color: #fff; text-align: center; }
 .brand strong { font-size: 22px; }
 .sidebar nav { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; margin: 0 6px; background: #fff; border-radius: 14px 14px 0 0; overflow-y: auto; }
-.sidebar nav a, .logout { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 8px; color: var(--ink); font-weight: 500; text-align: left; }
-.sidebar nav a:hover { background: #eef4fe; }
+.sidebar nav a, .menu-button, .logout { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 8px; color: var(--ink); font-weight: 500; text-align: left; }
+.sidebar nav a:hover, .menu-button:hover { background: #eef4fe; }
 .sidebar nav a[aria-current] { background: var(--blue); color: #fff; }
-.logout { margin-top: auto; color: #bf2438; }
+.menu-button { margin-top: auto; }
+.logout { color: #bf2438; }
 .logout:hover { background: #fde6e9; }
 .backdrop { display: none; }
 
@@ -337,7 +338,7 @@ dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .login-form { align-self: center; width: min(380px, calc(100% - 40px)); margin: 40px auto; display: grid; gap: 20px; }
 .login-form h1 { margin-bottom: 4px; font-size: 28px; }
 .login-form label { display: grid; gap: 6px; font-weight: 600; }
-.login-form input { width: 100%; padding: 12px 14px; border: 1px solid #a9b7cf; border-radius: 8px; font-size: 16px; font-weight: 400; }
+.login-form input:not(.hidden) { width: 100%; padding: 12px 14px; border: 1px solid #a9b7cf; border-radius: 8px; font-size: 16px; font-weight: 400; }
 .login-form input:focus-visible { border-color: var(--blue); outline: 3px solid #cfe0fd; outline-offset: 0; }
 .login-form .primary { padding: 13px; font-size: 16px; }
 .password { position: relative; display: grid; gap: 6px; }
@@ -403,3 +404,20 @@ dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .worries li > div { flex: 1; min-width: 200px; }
 .worries .done .notice-body { color: var(--muted); }
 .worries, .muted + .child-homework { margin-top: 12px; }
+
+/* Adding families */
+.form-part { padding-top: 14px; border-top: 1px solid var(--line); font-size: 16px; }
+.login-card { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margin: 14px 0; padding: 14px 16px; border-radius: 10px; background: #f0f4fc; }
+.login-card dd { margin: 0; font-size: 18px; font-weight: 700; user-select: all; }
+.steps { display: grid; gap: 18px; margin: 0 0 14px; padding-left: 20px; list-style: decimal; }
+.steps p { margin-bottom: 8px; }
+.steps label { display: grid; gap: 8px; }
+.problems { display: grid; gap: 6px; max-height: 260px; overflow-y: auto; margin: 10px 0; }
+.problems strong { display: inline-block; min-width: 62px; }
+dialog > p { margin-bottom: 12px; }
+
+/* Changing a password */
+.password-page { min-height: 100vh; display: grid; background: #fff; }
+.password-form { display: grid; gap: 16px; }
+.password-form label { font-weight: 600; }
+.password-form input:not(.hidden) { width: 100%; padding: 11px 70px 11px 12px; border: 1px solid #a9b7cf; border-radius: 8px; font-size: 16px; }

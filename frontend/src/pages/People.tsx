@@ -83,9 +83,12 @@ export default function People({ me }: { me: User }) {
               </select>
             </label>
           )}
-          <label>{current ? "New password (leave empty to keep)" : "First password"}
-            <input name="password" type="password" autoComplete="new-password" minLength={8} required={!current} />
-          </label>
+          {current?.id !== me.id && (
+            <label>{current ? "New password (leave empty to keep)" : "First password"}
+              <input name="password" type="text" autoComplete="off" spellCheck={false} minLength={8} required={!current} />
+              <small className="muted">They choose their own when they log in with it.</small>
+            </label>
+          )}
           {current && current.id !== me.id && (
             <label>Can log in
               <select name="is_active" defaultValue={current.is_active ? "yes" : "no"}>

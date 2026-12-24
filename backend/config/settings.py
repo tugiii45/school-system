@@ -165,6 +165,9 @@ REST_FRAMEWORK = {
     ],
 }
 
+# A login stops working as soon as the password is changed.
+SIMPLE_JWT = {"CHECK_REVOKE_TOKEN": True}
+
 # M-Pesa. The values come from .env, never from this file.
 MPESA_ENV = os.environ.get("MPESA_ENV", "sandbox").strip()
 MPESA_CONSUMER_KEY = os.environ.get("MPESA_CONSUMER_KEY", "").strip()

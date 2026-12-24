@@ -1,5 +1,8 @@
+from base64 import b64encode
+
 from django.db import transaction
 from django.db.models import Count, ProtectedError, Q
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -17,6 +20,8 @@ from streaks.stats import parent_badges, parent_streaks, teacher_streaks
 from assignments.stats import parent_due, teacher_to_mark
 from attendance.stats import parent_summary, school_today, teacher_today
 
+from . import excel
+from .enrol import new_parent, usernames
 from .models import (
     Classroom,
     Guardianship,
@@ -28,6 +33,7 @@ from .models import (
     Term,
 )
 from .serializers import (
+    AdmitSerializer,
     ChildSerializer,
     ClassListSerializer,
     ClassroomSerializer,
@@ -41,6 +47,7 @@ from .serializers import (
     TermSerializer,
 )
 
+EXCEL_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 ALL_ROLES = ("admin", "teacher", "bursar", "parent")
 
 
@@ -140,6 +147,60 @@ class LearnerViewSet(SchoolViewSet):
 
     def get_serializer_class(self):
         return LearnerSerializer if self.request.user.role == "admin" else ClassListSerializer
+
+
+class AdmitView(APIView):
+    """Adds a learner and their parent together. If one fails, neither is saved."""
+
+    permission_classes = [RolePermission]
+    write_roles = ("admin",)
+
+    @transaction.atomic
+    def post(self, request):
+        form = AdmitSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        parent, login = form.validated_data["parent"], None
+        user = parent.get("id")
+        if not user:
+            user, password = new_parent(
+                parent["first_name"], parent["last_name"], parent["phone"], usernames()
+            )
+            user.save()
+            login = {
+                "name": user.get_full_name(), "username": user.username, "password": password,
+            }
+        learner = Learner.objects.create(school=School.get(), **form.validated_data["learner"])
+        Guardianship.objects.create(
+            learner=learner, parent=user, relationship=parent["relationship"]
+        )
+        # The only time this password can be seen.
+        return Response({"id": learner.id, "login": login}, status=201)
+
+
+class ImportView(APIView):
+    """Reads an Excel file of learners. With save=yes it also adds them."""
+
+    permission_classes = [RolePermission]
+    read_roles = write_roles = ("admin",)
+
+    def get(self, request):
+        return HttpResponse(excel.template(), content_type=EXCEL_TYPE)
+
+    def post(self, request):
+        file = request.FILES.get("file")
+        if not file:
+            raise ValidationError("Choose an Excel file.")
+        found = excel.Import(file)
+        result = {**found.summary(), "logins": None}
+        if request.data.get("save") == "yes":
+            if found.problems:
+                raise ValidationError("This file still has problems. Nothing was added.")
+            if not found.learners:
+                raise ValidationError("There is nobody new in this file.")
+            logins = found.save()
+            # Sent back once, as an Excel file. The passwords can't be read again later.
+            result["logins"] = b64encode(excel.login_list(logins)).decode() if logins else ""
+        return Response(result)
 
 
 class GuardianshipViewSet(

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMe, inStudentView, logout, OfflineError, savedUser } from "./api";
 import type { User } from "./api";
+import { ChangePassword, FirstPassword } from "./ChangePassword";
 import Dashboard from "./Dashboard";
 import Layout from "./Layout";
 import Login from "./Login";
@@ -36,6 +37,7 @@ export default function App() {
   const [student, setStudent] = useState(inStudentView);
   const [loading, setLoading] = useState(!student);
   const [pageId, setPageId] = useState(pageFromAddress);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => {
     if (student) return;
@@ -64,6 +66,8 @@ export default function App() {
   }
   if (loading) return <p className="loading">Loading...</p>;
   if (!user) return <Login onLogin={setUser} />;
+
+  if (user.must_change_password) return <FirstPassword user={user} onDone={setUser} onLogout={handleLogout} />;
 
   // Someone who types a page their role doesn't have gets the dashboard.
   const pages = pagesFor(user);
@@ -111,8 +115,9 @@ export default function App() {
   }
 
   return (
-    <Layout user={user} page={page.id} onLogout={handleLogout}>
+    <Layout user={user} page={page.id} onLogout={handleLogout} onPassword={() => setChangingPassword(true)}>
       {showPage(user)}
+      {changingPassword && <ChangePassword username={user.username} onClose={() => setChangingPassword(false)} />}
     </Layout>
   );
 }

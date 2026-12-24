@@ -1,4 +1,5 @@
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from school.models import Classroom, School
@@ -15,6 +16,7 @@ class MeSerializer(serializers.ModelSerializer):
         model = User
         fields = (
             "id", "username", "first_name", "last_name", "role", "school_name", "is_class_teacher",
+            "must_change_password",
         )
 
     def get_school_name(self, user):
@@ -48,6 +50,8 @@ class UserSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"password": "Enter a first password."})
         if self.instance and self.instance.is_superuser and not me.is_superuser:
             raise serializers.ValidationError("Only a superuser can change this account.")
+        if self.instance == me and "password" in data:
+            raise serializers.ValidationError("Use Change password in the menu for your own password.")
         if self.instance == me and (
             data.get("role", me.role) != me.role or not data.get("is_active", True)
         ):
@@ -57,10 +61,33 @@ class UserSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, data):
-        return User.objects.create_user(**data)  # create_user scrambles the password
+        # create_user scrambles the password. They choose their own at the first login.
+        return User.objects.create_user(**data, must_change_password=True)
 
     def update(self, user, data):
         password = data.pop("password", None)
         if password:
             user.set_password(password)
+            user.must_change_password = True
         return super().update(user, data)
+
+
+class PasswordSerializer(serializers.Serializer):
+    """Someone changing their own password."""
+
+    # Not needed at the first login: they have just typed the one from the office.
+    current_password = serializers.CharField(required=False, trim_whitespace=False)
+    new_password = serializers.CharField(max_length=128, trim_whitespace=False)
+
+    def validate(self, data):
+        user = self.context["request"].user
+        current, new = data.get("current_password", ""), data["new_password"]
+        if not user.must_change_password and not user.check_password(current):
+            raise serializers.ValidationError({"current_password": "This is not your password now."})
+        if user.check_password(new):
+            raise serializers.ValidationError({"new_password": "Choose a different password from the old one."})
+        try:
+            validate_password(new, user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({"new_password": error.messages})
+        return data

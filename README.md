@@ -25,6 +25,7 @@ One person can be both a class teacher and a subject teacher with the same login
 - **Streaks** for handing in on time, with badges and 2 freezes each term. A teacher can excuse a child who was sick.
 - **Offline attendance.** The register is kept on the device and sent when the internet is back.
 - **Report cards** as PDFs, with 4 mark levels that the school sets.
+- **Quick setup:** import all learners and parents from Excel.
 - **Fees** with receipts, statements and M-Pesa (Safaricom's test sandbox for now).
 - **AI homework helper** that is told to give hints, not answers. The parent must allow it, and the school sees worrying messages.
 
@@ -86,7 +87,16 @@ npm run dev
 
 Open **http://localhost:5173** and log in. Use this exact address, because Django refuses others.
 
-### 3. Try the child's view
+### 3. Add learners and parents
+
+Parents don't register themselves, because the school must confirm who they are. The administrator adds them on the **Learners** page:
+
+- **Add learner** adds one child and their parent together.
+- **Import from Excel** adds a whole school from one file. Download the empty file there, fill it in and upload it. The app lists any mistakes by row, and adds nothing until the file is correct.
+
+A new parent's username is their phone number. The first password is shown only once. At the first login the parent chooses their own password, then gives consent on **My Children**.
+
+### 4. Try the child's view
 
 1. Log in as a parent and give consent on **My Children**.
 2. On **Assignments**, choose a 4-number PIN for the child.
@@ -188,6 +198,7 @@ school-system/
 
 - Django checks the user's role on every request. Hiding a menu item is never the only protection.
 - Parents see only their own children, and teachers see only the classes and subjects they teach.
+- A password from the office works only until the first login. Changing a password logs out all other devices.
 - The child's login opens only the child's own pages. Five wrong PINs lock it for 15 minutes.
 - Homework files have no public address. Django checks who is asking before it sends one.
 - Before a question goes to the AI, the child's own name, phone numbers and emails are removed.
@@ -195,7 +206,7 @@ school-system/
 
 ## Before launch
 
-- [ ] Let users change and reset their passwords
+- [x] Let users change their own passwords (the office resets forgotten ones)
 - [ ] Keep logins in protected cookies instead of browser storage
 - [ ] Use a new `SECRET_KEY` from `.env`, turn off `DEBUG`, and set the real site address
 - [ ] Move from SQLite to PostgreSQL

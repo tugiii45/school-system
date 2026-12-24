@@ -12,3 +12,5 @@ class User(AbstractUser):
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.PARENT)
     phone = models.CharField(max_length=15, blank=True)
+    # True while they still use a password that the office gave them.
+    must_change_password = models.BooleanField(default=False)

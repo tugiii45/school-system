@@ -17,7 +17,7 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import include, path
-from accounts.views import MeView
+from accounts.views import MeView, PasswordView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 urlpatterns = [
@@ -25,6 +25,7 @@ urlpatterns = [
     path("api/login/", TokenObtainPairView.as_view()),
     path("api/refresh/", TokenRefreshView.as_view()),
     path("api/me/", MeView.as_view()),
+    path("api/me/password/", PasswordView.as_view()),
     path("api/", include("school.urls")),
     path("api/attendance/", include("attendance.urls")),
     path("api/assignments/", include("assignments.urls")),

@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from accounts.models import User
 
+from .enrol import clean_phone, parents_by_phone
 from .models import (
     Classroom,
     Guardianship,
@@ -153,6 +154,40 @@ class LearnerSerializer(serializers.ModelSerializer):
             self, "Another learner has this admission number.", admission_number__iexact=value
         )
         return value
+
+
+class AdmitParentSerializer(serializers.Serializer):
+    """The parent on the Add learner form: one who is already here, or a new one."""
+
+    id = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role="parent", is_active=True), required=False
+    )
+    first_name = serializers.CharField(max_length=150, required=False)
+    last_name = serializers.CharField(max_length=150, required=False)
+    phone = serializers.CharField(max_length=20, required=False)
+    relationship = serializers.ChoiceField(choices=Guardianship.Relationship.choices)
+
+    def validate(self, data):
+        if "id" in data:
+            return data
+        missing = {f: "Fill this in." for f in ("first_name", "last_name", "phone") if f not in data}
+        if missing:
+            raise serializers.ValidationError(missing)
+        data["phone"] = clean_phone(data["phone"])
+        if not data["phone"]:
+            raise serializers.ValidationError({"phone": "Enter a Kenyan mobile number."})
+        owner = parents_by_phone().get(data["phone"])
+        if owner:
+            raise serializers.ValidationError({
+                "phone": f"This number belongs to {person_name(owner[0])}. "
+                         "If it is the same person, choose Parent already here."
+            })
+        return data
+
+
+class AdmitSerializer(serializers.Serializer):
+    learner = LearnerSerializer()
+    parent = AdmitParentSerializer()
 
 
 class ClassListSerializer(LearnerSerializer):

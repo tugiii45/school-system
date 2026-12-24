@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { api } from "../api";
-import { FormModal } from "../Modal";
-import type { Classroom, Learner } from "../types";
+import { FormModal, Modal } from "../Modal";
+import type { Classroom, Learner, NewLogin } from "../types";
 import { plural, today, useApi } from "../useApi";
+import ImportLearners from "./ImportLearners";
 import LearnerParents from "./LearnerParents";
+import ParentFields from "./ParentFields";
 
 export default function Learners() {
   const learners = useApi<Learner[]>("/learners/");
@@ -13,6 +15,8 @@ export default function Learners() {
   const [status, setStatus] = useState("active");
   const [editing, setEditing] = useState<Learner | "new" | null>(null);
   const [parentsOf, setParentsOf] = useState<number | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [login, setLogin] = useState<NewLogin | null>(null); // a new parent's, shown once
 
   const words = search.trim().toLowerCase();
   const shown = (learners.data ?? []).filter(
@@ -24,14 +28,23 @@ export default function Learners() {
   const current = editing === "new" ? null : editing;
   const parentsLearner = learners.data?.find((l) => l.id === parentsOf);
 
-  async function save(values: Record<string, string>) {
+  async function save(all: Record<string, string>) {
+    const { parent_mode, parent_id, parent_first_name, parent_last_name, parent_phone, relationship, ...values } = all;
     const body = {
       ...values,
       classroom: values.classroom || null,
       date_of_birth: values.date_of_birth || null,
     };
     if (current) await api(`/learners/${current.id}/`, "PATCH", body);
-    else await api("/learners/", "POST", body);
+    else if (parent_mode === "none") await api("/learners/", "POST", body);
+    else {
+      const parent =
+        parent_mode === "known"
+          ? { id: Number(parent_id), relationship }
+          : { first_name: parent_first_name, last_name: parent_last_name, phone: parent_phone, relationship };
+      const added = await api<{ login: NewLogin | null }>("/learners/admit/", "POST", { learner: body, parent });
+      setLogin(added.login);
+    }
     await learners.reload();
   }
 
@@ -39,7 +52,10 @@ export default function Learners() {
     <section className="card">
       <div className="card-head">
         <h2>{learners.data ? plural(shown.length, "learner") : "Learners"}</h2>
-        <button className="primary" disabled={!classes.data} onClick={() => setEditing("new")}>Add learner</button>
+        <div className="buttons">
+          <button className="secondary" onClick={() => setImporting(true)}>Import from Excel</button>
+          <button className="primary" disabled={!classes.data} onClick={() => setEditing("new")}>Add learner</button>
+        </div>
       </div>
       <div className="filters">
         <input type="search" aria-label="Search learners" placeholder="Name or admission number" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -110,8 +126,21 @@ export default function Learners() {
               <option value="completed">Completed</option>
             </select>
           </label>
+          {!current && <ParentFields />}
         </FormModal>
       )}
+      {login && (
+        <Modal title="Login for the new parent" onClose={() => setLogin(null)}>
+          <p>Give these to {login.name}. The password is shown only now.</p>
+          <dl className="login-card">
+            <dt>Username</dt><dd>{login.username}</dd>
+            <dt>First password</dt><dd>{login.password}</dd>
+          </dl>
+          <p className="muted">They log in, choose their own password and give consent on My Children. If the password gets lost, set a new one in Staff &amp; Parents.</p>
+          <div className="actions"><button className="primary" onClick={() => setLogin(null)}>I have written it down</button></div>
+        </Modal>
+      )}
+      {importing && <ImportLearners onSaved={learners.reload} onClose={() => { setImporting(false); void classes.reload(); }} />}
       {parentsLearner && (
         <LearnerParents learner={parentsLearner} onChange={learners.reload} onClose={() => setParentsOf(null)} />
       )}

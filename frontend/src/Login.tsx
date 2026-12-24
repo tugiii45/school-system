@@ -3,12 +3,12 @@ import { login, schoolName } from "./api";
 import type { User } from "./api";
 import Icon from "./Icon";
 import { anyWaiting } from "./offline";
+import PasswordInput from "./PasswordInput";
 import schoolPhoto from "./assets/school.jpg";
 
 export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [showing, setShowing] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -45,28 +45,13 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
           Username
           <input autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} required />
         </label>
-        <div className="password">
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type={showing ? "text" : "password"}
-            autoComplete="current-password"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          <button type="button" className="link" aria-pressed={showing} onClick={() => setShowing(!showing)}>
-            {showing ? "Hide" : "Show"}<span className="hidden"> password</span>
-          </button>
-        </div>
+        <PasswordInput label="Password" autoComplete="current-password" value={password} onChange={setPassword} />
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" type="submit" disabled={busy}>
           {busy ? "Logging in..." : "Log in"}
         </button>
         <div className="login-help muted">
-          <p><strong>Can't log in?</strong> Ask the school office to help you.</p>
+          <p><strong>Forgot your password?</strong> Ask the school office for a new one.</p>
           <p><strong>Learners:</strong> ask your parent to log in and open your page.</p>
         </div>
       </form>

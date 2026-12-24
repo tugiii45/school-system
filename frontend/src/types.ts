@@ -384,3 +384,18 @@ export type ChildHelperData = {
 };
 
 export type HelperSettings = { is_on: boolean; daily_limit: number; service: "practice" | "ollama" | "claude" };
+
+// Adding families.
+export type NewLogin = { name: string; username: string; password: string };
+
+export type ImportResult = {
+  learners: number;
+  new_parents: number;
+  known_parents: number;
+  without_parent: number;
+  already_here: number;
+  new_classes: string[];
+  problem_count: number;
+  problems: { row: number; text: string }[];
+  logins: string | null; // an Excel file as text, only after saving
+};

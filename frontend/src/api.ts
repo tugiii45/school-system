@@ -10,6 +10,7 @@ export type User = {
   role: Role;
   school_name: string;
   is_class_teacher: boolean;
+  must_change_password: boolean;
 };
 
 // Thrown when Django can't be reached, so pages can tell "no internet" from other problems.
@@ -58,6 +59,16 @@ export async function login(username: string, password: string): Promise<User> {
   localStorage.setItem("refresh", data.refresh);
   const user = await getMe();
   if (!user) throw new Error("Logged in, but your details could not be loaded.");
+  return user;
+}
+
+// Every other device is logged out, so this one gets a new login from Django.
+export async function changePassword(new_password: string, current_password?: string): Promise<User> {
+  const tokens = await api<{ access: string; refresh: string }>("/me/password/", "POST", { new_password, current_password });
+  localStorage.setItem("access", tokens.access);
+  localStorage.setItem("refresh", tokens.refresh);
+  const user = await getMe();
+  if (!user) throw new Error("Your password was changed. Refresh the page and log in with it.");
   return user;
 }
 
@@ -146,6 +157,15 @@ export async function api<T>(path: string, method = "GET", body?: object, second
   }
   if (!res.ok) throw new RefusedError(errorText(data), res.status);
   return data as T;
+}
+
+// Saves a file on the computer.
+export function saveFile(file: Blob, name: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
 // PDFs are private, so they are fetched with the login and then shown in a new tab.
