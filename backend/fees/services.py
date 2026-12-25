@@ -7,9 +7,15 @@ from django.db import transaction
 from django.utils import timezone
 
 from school.models import Learner
+from sms.messages import payment_received
 
 from . import mpesa
 from .models import Charge, FeeItem, Payment, PaymentLog, StkRequest
+
+
+def tell_parents(payment):
+    """After saving, and "robust": a problem with SMS never loses a payment."""
+    transaction.on_commit(lambda: payment_received(payment.pk), robust=True)
 
 
 @transaction.atomic
@@ -31,6 +37,7 @@ def record_payment(user, **fields):
     """Cash, bank, or an M-Pesa payment the bursar types in."""
     payment = Payment.objects.create(recorded_by=user, **fields)
     PaymentLog.objects.create(payment=payment, by=user, text="Recorded by hand")
+    tell_parents(payment)
     return payment
 
 
@@ -42,6 +49,7 @@ def assign_payment(payment, learner, user, reason=""):
     payment.save(update_fields=["learner"])
     text = f"Moved from {before} to {learner}: {reason}" if before else f"Matched to {learner}"
     PaymentLog.objects.create(payment=payment, by=user, text=text[:300])
+    tell_parents(payment)
 
 
 @transaction.atomic
@@ -81,11 +89,14 @@ def complete_prompt(stk):
     )
     stk.refresh_from_db()
     if won:
-        stk.payment = find_paybill_copy(stk) or Payment.objects.create(
-            learner=stk.learner, amount=stk.amount, method="mpesa", reference=stk.receipt,
-            paid_at=timezone.now(), payer=stk.phone, account_typed=stk.learner.admission_number,
-            is_test=mpesa.is_test(),
-        )
+        stk.payment = find_paybill_copy(stk)
+        if not stk.payment:
+            stk.payment = Payment.objects.create(
+                learner=stk.learner, amount=stk.amount, method="mpesa", reference=stk.receipt,
+                paid_at=timezone.now(), payer=stk.phone, account_typed=stk.learner.admission_number,
+                is_test=mpesa.is_test(),
+            )
+            tell_parents(stk.payment)
         stk.save(update_fields=["payment"])
         PaymentLog.objects.create(payment=stk.payment, text="Paid from the parent's page")
     elif stk.receipt and stk.payment and not stk.payment.reference:
@@ -167,4 +178,5 @@ def paybill_received(data):
         PaymentLog.objects.create(
             payment=payment, text="Received on the Paybill" + ("" if learner else ", no learner found")
         )
+        tell_parents(payment)
     return payment

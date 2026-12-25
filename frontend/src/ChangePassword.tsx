@@ -4,7 +4,7 @@ import type { User } from "./api";
 import { Modal } from "./Modal";
 import PasswordInput from "./PasswordInput";
 
-const advice = "At least 8 letters or numbers, but not only numbers. Three words together are easy to remember, like a fruit, a colour and an animal.";
+export const advice = "At least 8 letters or numbers, but not only numbers. Three words together are easy to remember, like a fruit, a colour and an animal.";
 
 // Lets the phone or browser save the new password under the right name.
 const HiddenUsername = ({ username }: { username: string }) => (

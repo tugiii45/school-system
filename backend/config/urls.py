@@ -18,12 +18,15 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 from accounts.views import LoginView, MeView, PasswordView, TwoStepView
+from accounts.forgot import ForgotView, ResetView
 from rest_framework_simplejwt.views import TokenRefreshView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/login/", LoginView.as_view()),
     path("api/refresh/", TokenRefreshView.as_view()),
+    path("api/forgot/", ForgotView.as_view()),
+    path("api/forgot/reset/", ResetView.as_view()),
     path("api/me/", MeView.as_view()),
     path("api/me/password/", PasswordView.as_view()),
     path("api/me/two-step/", TwoStepView.as_view()),
@@ -39,4 +42,5 @@ urlpatterns = [
     path("api/results/", include("results.urls")),
     path("api/fees/", include("fees.urls")),
     path("api/helper/", include("helper.urls")),
+    path("api/sms/", include("sms.urls")),
 ]

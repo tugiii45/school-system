@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from accounts.permissions import RolePermission
 from school.models import Classroom, Guardianship
 from school.serializers import person_name
+from sms.messages import attendance_saved
 
 from .models import AttendanceRecord
 from .serializers import (
@@ -100,6 +101,9 @@ class RegisterView(APIView):
                         "marked_by": request.user,
                     },
                 )
+            # After saving, and "robust": a problem with SMS never stops the register.
+            learners = [mark["learner"] for mark in marks]
+            transaction.on_commit(lambda: attendance_saved(learners, date), robust=True)
         return self.register(request, classroom, date)
 
     def register(self, request, classroom, date):

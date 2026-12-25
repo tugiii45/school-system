@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { CodeNeededError, login, schoolName } from "./api";
+import { useEffect, useState } from "react";
+import { CodeNeededError, forgotInfo, login, schoolName } from "./api";
 import type { User } from "./api";
+import Forgot from "./Forgot";
 import Icon from "./Icon";
 import { anyWaiting } from "./offline";
 import PasswordInput from "./PasswordInput";
@@ -13,6 +14,13 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
   const [codeStep, setCodeStep] = useState(false); // 2-step verification: now the code
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sms, setSms] = useState({ on: false, practice: false }); // can people get a code by SMS?
+  const [forgot, setForgot] = useState(false);
+  const [changed, setChanged] = useState(false);
+
+  useEffect(() => {
+    forgotInfo().then(setSms).catch(() => undefined); // no internet: the page then says to ask the office
+  }, []);
 
   return (
     <div className="login">
@@ -24,7 +32,14 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
         </div>
         <p>Attendance, homework, results and fees for the whole school, in one place.</p>
       </div>
-      <form
+      {forgot ? (
+        <Forgot
+          username={username}
+          practice={sms.practice}
+          onBack={() => setForgot(false)}
+          onDone={(name) => { setUsername(name); setPassword(""); setError(""); setChanged(true); setForgot(false); }}
+        />
+      ) : <form
         className="login-form"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -51,6 +66,7 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
               <h1>Log in</h1>
               <p className="muted">Use the account your school gave you.</p>
             </div>
+            {changed && <p className="alert good-news" role="status">Your password is changed. Log in with the new one.</p>}
             {anyWaiting() && <p className="warning">Attendance is waiting on this device. Log in to send it.</p>}
             <label>
               Username
@@ -67,11 +83,13 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
           <button type="button" className="link" onClick={() => { setCodeStep(false); setPassword(""); setError(""); }}>Back</button>
         ) : (
           <div className="login-help muted">
-            <p><strong>Forgot your password?</strong> Ask the school office for a new one.</p>
+            {sms.on
+              ? <p><button type="button" className="link" onClick={() => { setForgot(true); setChanged(false); }}>Forgot your password?</button></p>
+              : <p><strong>Forgot your password?</strong> Ask the school office for a new one.</p>}
             <p><strong>Learners:</strong> ask your parent to log in and open your page.</p>
           </div>
         )}
-      </form>
+      </form>}
     </div>
   );
 }

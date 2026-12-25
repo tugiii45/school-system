@@ -22,6 +22,7 @@ const menus: Record<Role, Page[]> = {
     { id: "results", label: "Results", icon: "chart" },
     { id: "fees", label: "Fees", icon: "wallet" },
     { id: "ai-helper", label: "AI Helper", icon: "spark" },
+    { id: "sms", label: "SMS", icon: "message" },
     { id: "notices", label: "Notice Board", icon: "megaphone" },
     { id: "settings", label: "School Settings", icon: "cap" },
   ],

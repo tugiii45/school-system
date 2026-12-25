@@ -5,6 +5,7 @@ import { FormModal } from "../Modal";
 import type { AccountDetail, FeeAccount, Term } from "../types";
 import { money, plural, today, useApi } from "../useApi";
 import Ledger, { balanceWords } from "./Ledger";
+import Reminders from "./Reminders";
 
 type Props = { canWrite: boolean; owingOnly?: boolean };
 
@@ -15,6 +16,7 @@ export default function Accounts({ canWrite, owingOnly = false }: Props) {
   const [search, setSearch] = useState("");
   const [room, setRoom] = useState("");
   const [openId, setOpenId] = useState<number | null>(null);
+  const [reminding, setReminding] = useState(false);
 
   const rooms = [...new Set(accounts.data?.map((a) => a.classroom_name).filter(Boolean))];
   const words = search.trim().toLowerCase();
@@ -36,6 +38,7 @@ export default function Accounts({ canWrite, owingOnly = false }: Props) {
     <section className="card">
       <div className="card-head">
         <h2>{owingOnly ? `${plural(shown.length, "learner")} owing ${money(shown.reduce((s, a) => s + Number(a.balance), 0))}` : plural(shown.length, "learner")}</h2>
+        {owingOnly && canWrite && <button className="primary" disabled={shown.length === 0} onClick={() => setReminding(true)}>Send SMS reminders</button>}
       </div>
       <div className="filters">
         <input type="search" aria-label="Search learners" placeholder="Name or admission number" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -67,6 +70,7 @@ export default function Accounts({ canWrite, owingOnly = false }: Props) {
         </table>
       </div>
       {accounts.data && shown.length === 0 && <p className="muted none">{owingOnly ? "Nobody owes anything." : "No learners to show."}</p>}
+      {reminding && <Reminders learners={shown.map((a) => a.id)} onClose={() => setReminding(false)} />}
     </section>
   );
 }

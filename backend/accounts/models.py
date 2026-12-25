@@ -90,3 +90,11 @@ class RecoveryCode(models.Model):
     @staticmethod
     def scramble(code):
         return salted_hmac("recovery-code", code, algorithm="sha256").hexdigest()
+
+
+class PasswordCode(models.Model):
+    """A code sent by SMS to someone who forgot their password. See forgot.py."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="password_code")
+    hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(default=timezone.now)

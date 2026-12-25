@@ -28,6 +28,7 @@ import Payments from "./pages/Payments";
 import People from "./pages/People";
 import Results from "./pages/Results";
 import Settings from "./pages/Settings";
+import Sms from "./pages/Sms";
 import StudentApp from "./student/StudentApp";
 
 // The page name is kept in the address, for example localhost:5173/#fees
@@ -93,8 +94,8 @@ export default function App() {
       case "my-class": return <MyClass />;
       case "children": return <Children />;
       case "fee-structures": return <FeeStructures />;
-      case "accounts": return <Accounts canWrite />;
-      case "arrears": return <Accounts canWrite owingOnly />;
+      case "accounts": return <Accounts key="accounts" canWrite />;
+      case "arrears": return <Accounts key="arrears" canWrite owingOnly />;
       case "payments": return <Payments />;
       case "fees":
         return currentUser.role === "parent" ? <ChildFees /> : <Accounts canWrite={false} />;
@@ -110,6 +111,7 @@ export default function App() {
         if (currentUser.role === "parent") return <ChildHelper />;
         return currentUser.role === "admin" ? <HelperAdmin /> : <HelperChats isClassTeacher={currentUser.is_class_teacher} />;
       case "notices": return <Notices canWrite={currentUser.role === "admin"} />;
+      case "sms": return <Sms />;
       case "settings":
         return <Settings onRename={(name) => setUser({ ...currentUser, school_name: name })} />;
     }

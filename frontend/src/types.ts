@@ -409,3 +409,40 @@ export type ImportResult = {
   problems: { row: number; text: string }[];
   logins: string | null; // an Excel file as text, only after saving
 };
+
+// SMS to parents.
+export type SmsSettings = {
+  absence: boolean;
+  payment: boolean;
+  reminder: boolean;
+  reset: boolean;
+  mode: "practice" | "test" | "live" | "blocked";
+  test_number: string;
+  test_limit: number;
+  sent_this_month: number;
+};
+
+export type SmsMessage = {
+  id: number;
+  kind_name: string;
+  status: "waiting" | "sending" | "practice" | "sent" | "failed";
+  status_name: string;
+  person_name: string;
+  learner_name: string;
+  phone: string;
+  sent_to: string;
+  text: string;
+  problem: string;
+  parts: number;
+  can_retry: boolean;
+  created_at: string;
+};
+
+export type ReminderPlan = {
+  mode: SmsSettings["mode"];
+  learners: number;
+  messages: number;
+  reminded: number;
+  no_phone: number;
+  example: string;
+};

@@ -434,3 +434,13 @@ dialog > p { margin-bottom: 12px; }
 .logo-row img, .logo-empty { width: 92px; height: 92px; border: 1px solid var(--line); border-radius: 10px; object-fit: contain; }
 .logo-empty { display: grid; place-items: center; color: var(--muted); font-size: 13px; }
 .file-button.off { opacity: 0.6; }
+
+/* SMS */
+.pair { display: contents; }
+.sms-settings { margin-top: 14px; }
+.sms-settings small { font-weight: 400; }
+.sms-list { display: grid; }
+.sms-list li { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line); }
+.sms-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.sms-top .link { margin-left: auto; }
+.login-help .link { padding: 0; }

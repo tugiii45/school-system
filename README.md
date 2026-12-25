@@ -30,6 +30,7 @@ One person can be both a class teacher and a subject teacher with the same login
 - **Quick setup.** Add a child and parent in one form, or import a whole school from Excel.
 - **Safe logins** with one-time first passwords, a limit on wrong tries, and 2-step verification.
 - **Fees** with official receipts, detailed statements and M-Pesa (Safaricom's test sandbox for now).
+- **SMS to parents** about absences, payments and fee balances, and a code for a forgotten password. It starts in practice mode, where nothing real is sent.
 - **AI homework helper** that is told to give hints, not answers. The parent must allow it, and the school sees worrying messages.
 
 <img src="docs/homework-helper.png" alt="A child asking the homework helper for a hint" width="300">
@@ -130,12 +131,14 @@ In **School Settings**, add the school's name, address, motto and logo. Receipts
 |---|---|
 | **New parent or staff member** | The administrator makes the account. The first password works only until they choose their own at the first login. |
 | **Wants a new password** | Menu > **Change password**. Their other devices are logged out. |
-| **Forgot the password** | The administrator sets a new one in **Staff & Parents > Edit**. |
+| **Forgot the password** | Click **Forgot your password?** on the login page to get a code by SMS. Or the administrator sets a new one in **Staff & Parents > Edit**. |
 | **Too many wrong passwords** | Wait 15 minutes, or get a new password from the administrator. |
 | **Wants 2-step verification** | Menu > **2-step verification**, then scan the QR code with Google Authenticator. Save the recovery codes. |
 | **Lost the phone** | Log in with a recovery code. Without one, the administrator clicks **Turn off 2-step** in **Staff & Parents**. |
 
 Always check who is asking before you reset a password or turn off 2-step verification, for example by calling the phone number already in the system.
+
+Administrators and bursars get a password code by SMS only if they use 2-step verification. A stolen SIM card alone must not open the whole school.
 
 An email is optional. The app doesn't send emails. Google Authenticator only shows it as the account name.
 
@@ -150,7 +153,7 @@ The first sets a new password. The second turns off your 2-step verification.
 
 ## Settings
 
-The app runs without any settings. M-Pesa and the real AI helper need a file called `backend/.env`:
+The app runs without any settings. M-Pesa, real SMS and the real AI helper need a file called `backend/.env`:
 
 ```ini
 # M-Pesa: "sandbox" uses test money
@@ -168,6 +171,11 @@ MPESA_CALLBACK_SECRET=
 HELPER_AI=practice
 OLLAMA_MODEL=qwen3.5:4b
 ANTHROPIC_API_KEY=
+
+# SMS: practice or mobilesasa
+SMS_SERVICE=practice
+MOBILESASA_TOKEN=
+SMS_TEST_NUMBER=
 ```
 
 **Never commit `.env` or share its keys.** Git already ignores it. Restart Django after changing it.
@@ -191,6 +199,18 @@ ollama pull qwen3.5:4b
 python manage.py check_helper
 ```
 
+### SMS
+
+| `backend/.env` | What happens |
+|---|---|
+| `SMS_SERVICE=practice` | Messages are only saved on the **SMS** page. Password codes appear in the Django window |
+| `SMS_SERVICE=mobilesasa` and `SMS_TEST_NUMBER=07...` | Real SMS, but all go to that one phone, and at most 5 a day |
+| `SMS_SERVICE=mobilesasa`, no `SMS_TEST_NUMBER`, and `SMS_LIVE=yes` | Real SMS to real parents. Only for launch |
+
+Get the token from [Mobile Sasa](https://account.mobilesasa.com), then run `python manage.py check_sms`. When your own sender name is approved, add it as `MOBILESASA_SENDER`.
+
+The administrator switches each kind of message on or off on the **SMS** page. The bursar sends fee reminders from **Arrears**.
+
 ## Useful commands
 
 Run these in `backend`, with `myenv` activated:
@@ -202,6 +222,7 @@ Run these in `backend`, with `myenv` activated:
 | `python manage.py demo_data` | Adds only 6 made-up learners |
 | `python manage.py check_mpesa` | Checks the M-Pesa keys and any waiting payments |
 | `python manage.py pretend_paybill DEMO001 500` | Pretends a parent paid KES 500 |
+| `python manage.py check_sms` | Sends one test SMS to `SMS_TEST_NUMBER` |
 | `python manage.py check_helper` | Asks the AI helper one test question |
 
 Run these in `frontend`:
@@ -222,6 +243,7 @@ Run these in `frontend`:
 | "Can't reach the server" on the login page | Start Django. Then check that the address is exactly `http://localhost:5173`. |
 | Port 5173 is in use | Close the other terminal that runs `npm run dev`. |
 | 2-step codes are always refused | Set the clock to automatic, on the phone and on the computer that runs Django. |
+| An SMS was not sent | Open the **SMS** page. The reason is in red under the message. |
 | The AI helper can't answer | Run `python manage.py check_helper`. It says what is wrong. |
 | Ollama runs out of memory | Close other programs, check that the Windows page file is on, or use the smaller `qwen3.5:2b`. |
 
@@ -240,6 +262,7 @@ school-system/
 │   ├── streaks/       streak rules, badges, excuses
 │   ├── results/       exams, marks and report cards
 │   ├── fees/          fees, payments and M-Pesa
+│   ├── sms/           SMS to parents (messages.py has the words)
 │   └── helper/        AI homework helper
 └── frontend/
     ├── public/sw.js   opens the app without internet
@@ -257,6 +280,8 @@ school-system/
 - Parents see only their own children, and teachers see only the classes and subjects they teach.
 - A password from the office works only until the first login. Changing a password logs out all other devices.
 - Five wrong passwords pause an account for 15 minutes, on the app and on `/admin/`.
+- A password code from an SMS works once, for 10 minutes. The page never shows whether an account exists.
+- Demo accounts never get real SMS once sending is live.
 - Anyone can turn on 2-step verification from the menu, with Google Authenticator or a similar app. Administrators and bursars should always use it.
 - The child's login opens only the child's own pages. Five wrong PINs lock it for 15 minutes.
 - Homework files have no public address. Django checks who is asking before it sends one.
@@ -265,7 +290,7 @@ school-system/
 
 ## Before launch
 
-- [x] Let users change their own passwords (the office resets forgotten ones)
+- [x] Let users change their own passwords, and reset forgotten ones by SMS
 - [x] Limit wrong passwords, and offer 2-step verification
 - [ ] Keep logins in protected cookies instead of browser storage
 - [ ] Use a new `SECRET_KEY` from `.env`, turn off `DEBUG`, and set the real site address
@@ -273,9 +298,10 @@ school-system/
 - [ ] Make daily backups, and test restoring one
 - [ ] Host it with HTTPS (offline attendance on phones needs it)
 - [ ] Get Safaricom's approval for the school's own Paybill
+- [ ] Get a sender name for SMS, ask Mobile Sasa for full access, then set `SMS_LIVE=yes`
 - [ ] Choose the AI service for real use, or switch the helper off
-- [ ] Have the school check the consent wording and data protection rules
+- [ ] Have the school check the consent wording and data protection rules, including SMS
 - [ ] Test on real phones and weak internet
 - [ ] Remove `db.sqlite3` from the old Git history
 
-**Later:** long lists in pages, SMS to parents, timetable, expenses, KEMIS export, and a record of who changed what.
+**Later:** long lists in pages, timetable, expenses, KEMIS export, and a record of who changed what.

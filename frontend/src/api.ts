@@ -65,6 +65,26 @@ export async function login(username: string, password: string, code = ""): Prom
   return user;
 }
 
+// "Forgot your password?" These work without a login.
+async function publicPost<T>(path: string, body: object): Promise<T> {
+  const res = await postJson(path, body);
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(errorText(data));
+  return data;
+}
+
+export async function forgotInfo(): Promise<{ on: boolean; practice: boolean }> {
+  const res = await request("/forgot/", {});
+  return res.ok ? await res.json() : { on: false, practice: false };
+}
+
+export const askForCode = (username: string) => publicPost("/forgot/", { username });
+
+// Returns the username to log in with.
+export async function resetPassword(username: string, code: string, new_password: string) {
+  return (await publicPost<{ username: string }>("/forgot/reset/", { username, code, new_password })).username;
+}
+
 // Every other device is logged out, so this one gets a new login from Django.
 export async function changePassword(new_password: string, current_password?: string): Promise<User> {
   const tokens = await api<{ access: string; refresh: string }>("/me/password/", "POST", { new_password, current_password });
