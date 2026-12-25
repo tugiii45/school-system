@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { CodeNeededError, forgotInfo, login, schoolName } from "./api";
+import { CodeNeededError, forgotInfo, login } from "./api";
 import type { User } from "./api";
 import Forgot from "./Forgot";
-import Icon from "./Icon";
+import { useSchoolName } from "./brand";
 import { anyWaiting } from "./offline";
 import PasswordInput from "./PasswordInput";
+import SchoolLogo from "./SchoolLogo";
 import schoolPhoto from "./assets/school.jpg";
 
 export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
+  const name = useSchoolName();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -27,8 +29,8 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
       <div className="login-side">
         <img src={schoolPhoto} alt="" />
         <div className="login-brand">
-          <Icon name="cap" size={44} />
-          <strong>{schoolName()}</strong>
+          <SchoolLogo size={60} tile />
+          <strong>{name}</strong>
         </div>
         <p>Attendance, homework, results and fees for the whole school, in one place.</p>
       </div>
@@ -37,7 +39,7 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
           username={username}
           practice={sms.practice}
           onBack={() => setForgot(false)}
-          onDone={(name) => { setUsername(name); setPassword(""); setError(""); setChanged(true); setForgot(false); }}
+          onDone={(found) => { setUsername(found); setPassword(""); setError(""); setChanged(true); setForgot(false); }}
         />
       ) : <form
         className="login-form"

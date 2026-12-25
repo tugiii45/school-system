@@ -133,7 +133,7 @@ You don't choose the teacher there. It is the subject teacher from the **Classes
 
 ### The school's logo and details
 
-In **School Settings**, add the school's name, address, motto and logo. Receipts, fee statements and report cards all use them. Under **How to pay fees**, write the bank details that statements should show.
+In **School Settings**, add the school's name, address, motto and logo. Receipts, fee statements and report cards all use them. The logo also shows in the menu, on the login page and on the browser tab. Under **How to pay fees**, write the bank details that statements should show.
 
 ## Accounts and logins
 

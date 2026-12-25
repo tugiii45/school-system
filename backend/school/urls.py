@@ -19,6 +19,8 @@ urlpatterns = [
     path("school/", views.SchoolView.as_view()),
     path("summary/", views.SummaryView.as_view()),
     path("school/logo/", views.LogoView.as_view()),
+    path("brand/", views.BrandView.as_view()),
+    path("brand/logo/", views.BrandLogoView.as_view()),
     path("learners/admit/", views.AdmitView.as_view()),
     path("learners/import/", views.ImportView.as_view()),
 ] + router.urls

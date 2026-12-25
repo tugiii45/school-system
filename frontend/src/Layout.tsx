@@ -4,6 +4,7 @@ import type { User } from "./api";
 import Icon from "./Icon";
 import { pagesFor, roleNames } from "./menus";
 import OfflineBar from "./OfflineBar";
+import SchoolLogo from "./SchoolLogo";
 
 type Props = { user: User; page: string; onLogout: () => void; onPassword: () => void; onTwoStep: () => void; children: ReactNode };
 
@@ -25,7 +26,7 @@ export default function Layout({ user, page, onLogout, onPassword, onTwoStep, ch
     <div className={menuOpen ? "app" : "app menu-closed"}>
       <aside className="sidebar" inert={!menuOpen}>
         <div className="brand">
-          <Icon name="cap" size={52} />
+          <SchoolLogo size={64} tile />
           <strong>{user.school_name}</strong>
           <span>{roleNames[user.role]} Portal</span>
         </div>

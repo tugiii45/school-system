@@ -1,6 +1,6 @@
 import { useState } from "react";
-import Icon from "../Icon";
 import { homeworkStatus } from "../homework";
+import SchoolLogo from "../SchoolLogo";
 import { StreakCard } from "../Streak";
 import type { Homework, Streak, Student, Week as WeekData } from "../types";
 import { formatDate, useApi } from "../useApi";
@@ -60,7 +60,7 @@ export default function StudentApp({ onExit }: { onExit: () => void }) {
   return (
     <div className="content student">
       <header className="topbar">
-        <Icon name="cap" size={30} />
+        <SchoolLogo size={40} />
         <div className="student-name">
           <strong>{me.data?.full_name ?? "Student"}</strong>
           <small>{me.data?.classroom_name}</small>

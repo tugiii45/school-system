@@ -32,6 +32,27 @@ class LogoTests(APITestCase):
     def upload(self, file):
         return self.client.post("/api/school/logo/", {"logo": file}, format="multipart")
 
+    def test_anyone_sees_the_name_and_logo_but_nothing_else(self):
+        School.objects.update_or_create(pk=School.get().pk, defaults={"name": "Turevia Academy", "phone": "0700"})
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get("/api/brand/").data, {"name": "Turevia Academy", "logo": ""})
+        self.assertEqual(self.client.get("/api/brand/logo/").status_code, 404)
+        self.assertEqual(self.upload(picture()).status_code, 401)
+        self.client.force_authenticate(self.admin)
+        self.upload(picture())
+        self.client.force_authenticate(None)
+        first = self.client.get("/api/brand/").data["logo"]
+        self.assertTrue(first)
+        res = self.client.get("/api/brand/logo/")
+        self.assertTrue(b"".join(res.streaming_content).startswith(b"\x89PNG"))
+        self.client.force_authenticate(self.admin)
+        self.upload(picture(size=(50, 50)))
+        self.assertNotEqual(self.client.get("/api/brand/").data["logo"], first)
+        # A file that went missing must not break the login page.
+        School.get().logo.storage.delete(School.get().logo.name)
+        self.assertEqual(self.client.get("/api/brand/").data["logo"], "")
+        self.assertEqual(self.client.get("/api/brand/logo/").status_code, 404)
+
     def test_upload_change_and_remove(self):
         self.assertEqual(self.client.get("/api/school/logo/").status_code, 404)
         self.assertTrue(self.upload(picture("JPEG")).data["has_logo"])

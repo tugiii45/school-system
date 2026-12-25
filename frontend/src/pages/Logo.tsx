@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, apiFetch } from "../api";
+import { loadBrand } from "../brand";
 
-// The school's logo, printed on receipts, fee statements and report cards.
+// The school's logo. The app and every document use it.
 export default function Logo({ hasLogo, onChange }: { hasLogo: boolean; onChange: () => Promise<void> }) {
   const [picture, setPicture] = useState("");
   const [version, setVersion] = useState(0); // goes up after each new logo, to load it again
@@ -35,6 +36,7 @@ export default function Logo({ hasLogo, onChange }: { hasLogo: boolean; onChange
     try {
       await action();
       await onChange();
+      void loadBrand();
       setVersion((v) => v + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the logo.");
@@ -55,7 +57,7 @@ export default function Logo({ hasLogo, onChange }: { hasLogo: boolean; onChange
       {hasLogo && picture ? <img src={picture} alt="School logo" /> : <span className="logo-empty">No logo</span>}
       <div>
         <strong>Logo</strong>
-        <p className="muted">For receipts, fee statements and report cards. Use a square PNG or JPG. Without one, they show the school's initials.</p>
+        <p className="muted">For the menu, the login page and every printed document. Use a square PNG or JPG. Without one, documents show the school's initials.</p>
         <div className="buttons">
           <label className={`secondary file-button ${busy ? "off" : ""}`}>
             {busy ? "Saving..." : hasLogo ? "Change logo" : "Upload logo"}

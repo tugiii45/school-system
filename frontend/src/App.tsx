@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMe, inStudentView, logout, OfflineError, savedUser } from "./api";
 import type { User } from "./api";
+import { loadBrand } from "./brand";
 import { ChangePassword, FirstPassword } from "./ChangePassword";
 import Dashboard from "./Dashboard";
 import Layout from "./Layout";
@@ -42,6 +43,8 @@ export default function App() {
   const [loading, setLoading] = useState(!student);
   const [pageId, setPageId] = useState(pageFromAddress);
   const [open, setOpen] = useState<"password" | "two-step" | null>(null);
+
+  useEffect(() => void loadBrand(), []);
 
   useEffect(() => {
     if (student) return;
@@ -118,7 +121,7 @@ export default function App() {
         return currentUser.role === "teacher" ? <TeacherTimetable /> : <ChildTimetable />;
       case "sms": return <Sms />;
       case "settings":
-        return <Settings onRename={(name) => setUser({ ...currentUser, school_name: name })} />;
+        return <Settings onRename={(name) => { setUser({ ...currentUser, school_name: name }); void loadBrand(); }} />;
     }
   }
 

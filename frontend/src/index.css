@@ -54,6 +54,9 @@ a { color: var(--blue); text-decoration: none; font-weight: 600; }
 .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; background: linear-gradient(160deg, #2f7bf0, var(--blue-dark)); }
 .brand { display: grid; justify-items: center; gap: 2px; padding: 22px 16px; color: #fff; text-align: center; }
 .brand strong { font-size: 22px; }
+.school-logo { flex: none; object-fit: contain; }
+.on-tile { padding: 5px; border-radius: 14px; background: #fff; }
+.brand .on-tile { margin-bottom: 6px; }
 .sidebar nav { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; margin: 0 6px; background: #fff; border-radius: 14px 14px 0 0; overflow-y: auto; }
 .sidebar nav a, .menu-button, .logout { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 8px; color: var(--ink); font-weight: 500; text-align: left; }
 .sidebar nav a:hover, .menu-button:hover { background: #eef4fe; }
@@ -328,7 +331,7 @@ dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 /* login */
 .login { min-height: 100vh; display: grid; grid-template-columns: 11fr 9fr; background: #fff; }
 .login-side { position: relative; overflow: hidden; padding: 44px 48px; color: #fff; background: var(--blue-dark); isolation: isolate; }
-.login-side img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 60% 100%; }
+.login-side > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 60% 100%; }
 /* a blue shade over the photo, so the white words are easy to read */
 .login-side::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(13 60 155 / 94%), rgb(13 60 155 / 82%) 26%, rgb(13 60 155 / 12%) 58%, rgb(13 60 155 / 20%)); }
 .login-brand { display: flex; align-items: center; gap: 14px; }
@@ -362,7 +365,7 @@ dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
   .login { align-content: start; }
   .login-side { height: clamp(210px, 45vw, 360px); padding: 20px; }
   .login-side > p { display: none; }
-  .login-side img { object-position: 50% 48%; }
+  .login-side > img { object-position: 50% 48%; }
   .login-brand strong { font-size: 22px; }
   .login-form { margin: 28px auto; }
   .topbar { padding: 10px 14px; gap: 8px; }

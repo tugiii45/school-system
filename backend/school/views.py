@@ -8,6 +8,7 @@ from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import RetrieveUpdateAPIView
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -95,6 +96,39 @@ class LogoView(APIView):
         school = School.get()
         school.logo.delete()
         return Response(SchoolSerializer(school).data)
+
+
+class BrandView(APIView):
+    """The school's name and logo. Anyone may see them, because the login page shows them."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        school = School.get()
+        # The time makes the address new when the logo changes, so nobody keeps the old one.
+        logo = ""
+        if school.logo:
+            try:
+                logo = str(int(school.logo.storage.get_modified_time(school.logo.name).timestamp() * 1000))
+            except OSError:
+                pass  # the file is gone
+        return Response({"name": school.name, "logo": logo})
+
+
+class BrandLogoView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        school = School.get()
+        try:
+            file = school.logo.open("rb")
+        except (OSError, ValueError):  # deleted, or never uploaded
+            raise Http404
+        response = FileResponse(file, content_type="image/png")
+        response["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
 
 class TermViewSet(SchoolViewSet):

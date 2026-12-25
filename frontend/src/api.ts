@@ -1,5 +1,5 @@
 // All communication with Django goes through this file.
-const API = "http://localhost:8000/api";
+export const API = "http://localhost:8000/api";
 
 export type Role = "admin" | "teacher" | "bursar" | "parent";
 export type User = {
@@ -131,7 +131,6 @@ export async function getMe(): Promise<User | null> {
   if (!res.ok) return null;
   const user: User = await res.json();
   localStorage.setItem("me", JSON.stringify(user));
-  localStorage.setItem("school", user.school_name);
   return user;
 }
 
@@ -140,9 +139,6 @@ export function savedUser(): User | null {
   const text = localStorage.getItem("refresh") && localStorage.getItem("me");
   return text ? JSON.parse(text) : null;
 }
-
-// For the login page. A new device knows the name after the first login.
-export const schoolName = () => localStorage.getItem("school") || "Turevia Academy";
 
 // Turns Django's error reply into one sentence a person can read.
 function errorText(data: unknown): string {
