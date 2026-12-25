@@ -25,6 +25,7 @@ One person can be both a class teacher and a subject teacher with the same login
 
 - **Homework** with typed questions, PDFs or both. The page scanner turns photos into one PDF.
 - **Streaks** for handing in on time, with badges and 2 freezes each term. A teacher can excuse a child who was sick.
+- **Timetable** for every class and teacher, with a warning when a teacher is in two classes at once, and PDFs to print.
 - **Offline attendance.** The register is kept on the device and sent when the internet is back.
 - **Report cards** as PDFs, with marks, levels, attendance, homework, comments and progress since the last term. The school sets the 4 mark levels.
 - **Quick setup.** Add a child and parent in one form, or import a whole school from Excel.
@@ -120,6 +121,15 @@ python manage.py migrate
 cd ..\frontend
 npm install
 ```
+
+### The timetable
+
+As the administrator, open **Timetable**:
+
+1. On **Lesson times**, click **Use a usual day**, then change it to fit your school.
+2. On **Classes**, open each class and choose a subject for each lesson.
+
+You don't choose the teacher there. It is the subject teacher from the **Classes** page in the menu, or else the class teacher, so changing a teacher updates every timetable. A box turns red when the teacher is with another class at that time.
 
 ### The school's logo and details
 
@@ -219,6 +229,7 @@ Run these in `backend`, with `myenv` activated:
 |---|---|
 | `python manage.py test --parallel 2` | Runs the automatic tests |
 | `python manage.py demo_school` | Adds a whole made-up school. Add `--undo` to remove it |
+| `python manage.py demo_timetable` | Fills the timetable of a demo school that has none |
 | `python manage.py demo_data` | Adds only 6 made-up learners |
 | `python manage.py check_mpesa` | Checks the M-Pesa keys and any waiting payments |
 | `python manage.py pretend_paybill DEMO001 500` | Pretends a parent paid KES 500 |
@@ -261,6 +272,7 @@ school-system/
 │   ├── assignments/   homework, handing in and marking
 │   ├── streaks/       streak rules, badges, excuses
 │   ├── results/       exams, marks and report cards
+│   ├── timetable/     lesson times and the week of each class
 │   ├── fees/          fees, payments and M-Pesa
 │   ├── sms/           SMS to parents (messages.py has the words)
 │   └── helper/        AI homework helper
@@ -304,4 +316,4 @@ school-system/
 - [ ] Test on real phones and weak internet
 - [ ] Remove `db.sqlite3` from the old Git history
 
-**Later:** long lists in pages, timetable, expenses, KEMIS export, and a record of who changed what.
+**Later:** long lists in pages, expenses, KEMIS export, and a record of who changed what.

@@ -18,6 +18,7 @@ const menus: Record<Role, Page[]> = {
     { id: "learners", label: "Learners", icon: "users" },
     { id: "classes", label: "Classes", icon: "book" },
     { id: "people", label: "Staff & Parents", icon: "user" },
+    { id: "timetable", label: "Timetable", icon: "calendar" },
     { id: "attendance", label: "Attendance", icon: "check" },
     { id: "results", label: "Results", icon: "chart" },
     { id: "fees", label: "Fees", icon: "wallet" },
@@ -30,6 +31,7 @@ const menus: Record<Role, Page[]> = {
     home,
     // needsClass: only for a teacher who is class teacher of a stream.
     { id: "my-class", label: "My Class", icon: "users", needsClass: true },
+    { id: "timetable", label: "Timetable", icon: "calendar" },
     { id: "attendance", label: "Attendance", icon: "check", needsClass: true },
     { id: "assignments", label: "Assignments", icon: "clipboard" },
     { id: "results", label: "Marks", icon: "chart" },
@@ -47,6 +49,7 @@ const menus: Record<Role, Page[]> = {
   parent: [
     home,
     { id: "children", label: "My Children", icon: "users" },
+    { id: "timetable", label: "Timetable", icon: "calendar" },
     { id: "attendance", label: "Attendance", icon: "check" },
     { id: "assignments", label: "Assignments", icon: "clipboard" },
     { id: "results", label: "Results", icon: "chart" },

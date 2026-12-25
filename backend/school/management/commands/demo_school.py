@@ -39,6 +39,7 @@ from school.models import (
 from streaks.models import BestStreak
 from streaks.rules import save_best
 from students.models import StudentPin
+from timetable.management.demo import fill_demo_timetable
 
 PREFIX = "DS-"  # every made-up admission number starts with this
 PIN = "2468"
@@ -126,6 +127,7 @@ class Command(BaseCommand):
         self.add_results()
         self.add_fees()
         self.add_helper_chats()
+        fill_demo_timetable(PREFIX)
         for title, body, audience in content.NOTICES:
             notice = Notice.objects.create(
                 school=self.school, title=title, body=body, audience=audience)

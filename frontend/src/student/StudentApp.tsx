@@ -2,8 +2,9 @@ import { useState } from "react";
 import Icon from "../Icon";
 import { homeworkStatus } from "../homework";
 import { StreakCard } from "../Streak";
-import type { Homework, Streak, Student } from "../types";
+import type { Homework, Streak, Student, Week as WeekData } from "../types";
 import { formatDate, useApi } from "../useApi";
+import Week from "../Week";
 import Work from "./Work";
 
 // Everything a child sees. It has no menu to the parent's pages, and Django
@@ -12,6 +13,7 @@ export default function StudentApp({ onExit }: { onExit: () => void }) {
   const me = useApi<Student>("/student/me/");
   const homework = useApi<Homework[]>("/student/assignments/");
   const streak = useApi<Streak>("/student/streak/");
+  const week = useApi<WeekData>("/student/timetable/");
   const [openId, setOpenId] = useState<number | null>(null);
   const [unsaved, setUnsaved] = useState(false);
   const open = homework.data?.find((h) => h.id === openId);
@@ -98,6 +100,12 @@ export default function StudentApp({ onExit }: { onExit: () => void }) {
               {list("To do", todo)}
               {list("Handed in", done)}
               {list("Excused", excused)}
+              {week.data !== null && week.data.lessons.length > 0 && (
+                <section className="card">
+                  <div className="card-head"><h2>My timetable</h2></div>
+                  <Week week={week.data} empty="" />
+                </section>
+              )}
             </>
           )
         )}

@@ -23,12 +23,14 @@ import HelperAdmin from "./pages/HelperAdmin";
 import HelperChats from "./pages/HelperChats";
 import Learners from "./pages/Learners";
 import MyClass from "./pages/MyClass";
+import { ChildTimetable, TeacherTimetable } from "./pages/MyTimetable";
 import Notices from "./pages/Notices";
 import Payments from "./pages/Payments";
 import People from "./pages/People";
 import Results from "./pages/Results";
 import Settings from "./pages/Settings";
 import Sms from "./pages/Sms";
+import Timetable from "./pages/Timetable";
 import StudentApp from "./student/StudentApp";
 
 // The page name is kept in the address, for example localhost:5173/#fees
@@ -111,6 +113,9 @@ export default function App() {
         if (currentUser.role === "parent") return <ChildHelper />;
         return currentUser.role === "admin" ? <HelperAdmin /> : <HelperChats isClassTeacher={currentUser.is_class_teacher} />;
       case "notices": return <Notices canWrite={currentUser.role === "admin"} />;
+      case "timetable":
+        if (currentUser.role === "admin") return <Timetable />;
+        return currentUser.role === "teacher" ? <TeacherTimetable /> : <ChildTimetable />;
       case "sms": return <Sms />;
       case "settings":
         return <Settings onRename={(name) => setUser({ ...currentUser, school_name: name })} />;

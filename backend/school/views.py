@@ -117,7 +117,8 @@ class SubjectViewSet(SchoolViewSet):
         try:
             subject.delete()
         except ProtectedError:
-            raise ValidationError("This subject has a teacher or homework, so it can't be deleted.")
+            raise ValidationError(
+                "This subject has a teacher, homework or lessons, so it can't be deleted.")
 
 
 class ClassroomViewSet(SchoolViewSet):

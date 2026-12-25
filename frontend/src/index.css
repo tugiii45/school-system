@@ -444,3 +444,34 @@ dialog > p { margin-bottom: 12px; }
 .sms-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .sms-top .link { margin-left: auto; }
 .login-help .link { padding: 0; }
+
+/* Timetable */
+.week { min-width: 720px; table-layout: fixed; }
+.week th:first-child { width: 118px; }
+.week th, .week td { padding: 8px; white-space: normal; overflow-wrap: break-word; vertical-align: top; }
+.week small { display: block; font-size: 12.5px; font-weight: 400; }
+.week td small, .week-day small { color: var(--muted); }
+.week td + td { border-left: 1px solid var(--line); }
+.week td.today { background: #f2f7ff; }
+.week thead .today { background: var(--blue); color: #fff; }
+.week .rest th, .week .rest td { padding-top: 4px; padding-bottom: 4px; background: #eef1f6; }
+.week .rest th small { display: inline; margin-left: 6px; }
+.week .rest th { white-space: nowrap; overflow: visible; }
+.week.edit { min-width: 860px; }
+.week select { width: 100%; padding: 7px 4px; border: 1px solid #b9c5da; border-radius: 6px; background: #fff; }
+.week .clash { background: #fde6e9; }
+.week .clash small { color: #a61b2e; font-weight: 600; }
+.week .clash select { border-color: #bf2438; }
+.copy-from { padding: 8px 10px; border: 1px solid #b9c5da; border-radius: 8px; background: #fff; }
+.week-day { display: none; }
+.day-picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+.day-picker button { position: relative; padding: 10px 0; border: 1px solid #b9c5da; border-radius: 8px; font-weight: 600; }
+.day-picker button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+.day-picker i { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #e9a320; }
+.week-day li { display: grid; grid-template-columns: 104px 1fr; gap: 10px; padding: 10px 4px; border-top: 1px solid var(--line); }
+.week-day li small { display: block; }
+.week-day li.rest { padding: 6px 4px; background: #eef1f6; color: var(--muted); font-size: 14px; }
+@media (max-width: 700px) {
+  .week-table { display: none; }
+  .week-day { display: block; }
+}

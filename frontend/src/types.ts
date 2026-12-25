@@ -446,3 +446,39 @@ export type ReminderPlan = {
   no_phone: number;
   example: string;
 };
+
+// The timetable.
+export type Period = { id: number; name: string; start: string; end: string; is_break: boolean };
+export type LessonTime = Period & { lesson_count: number };
+
+export type Week = {
+  periods: Period[];
+  lessons: { day: number; period: number; name: string; note: string }[];
+};
+
+export type TeacherWeeks = { mine: Week; classes: { id: number; name: string; week: Week }[] };
+
+export type ChildWeek = {
+  id: number;
+  name: string;
+  classroom: number | null;
+  classroom_name: string;
+  week: Week | null;
+};
+
+export type TimetableOverview = {
+  places: number;
+  classes: { id: number; name: string; lessons: number }[];
+  teachers: { id: number; name: string; lessons: number }[];
+  clashes: { teacher: string; day: string; period: string; classes: string[] }[];
+  no_teacher: string[];
+};
+
+export type ClassTimetable = {
+  id: number;
+  name: string;
+  periods: Period[];
+  lessons: { day: number; period: number; subject: number | null; title: string }[];
+  subjects: { id: number; name: string; teacher: number | null; teacher_name: string }[];
+  busy: Record<number, Record<string, string>>; // {teacher: {"day-period": class}}
+};

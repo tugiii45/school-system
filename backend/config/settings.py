@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'fees',
     'helper',
     'sms',
+    'timetable',
     'rest_framework',
     'corsheaders',
 
