@@ -8,6 +8,11 @@ class School(models.Model):
     phone = models.CharField(max_length=20, blank=True)
     email = models.EmailField(blank=True)
     address = models.CharField(max_length=200, blank=True)
+    motto = models.CharField(max_length=120, blank=True)
+    # Shown on receipts, fee statements and report cards.
+    logo = models.ImageField(upload_to="school/", blank=True)
+    # Bank account and so on, one per line. Shown on fee statements.
+    payment_details = models.TextField(max_length=400, blank=True)
 
     def __str__(self):
         return self.name

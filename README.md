@@ -26,10 +26,10 @@ One person can be both a class teacher and a subject teacher with the same login
 - **Homework** with typed questions, PDFs or both. The page scanner turns photos into one PDF.
 - **Streaks** for handing in on time, with badges and 2 freezes each term. A teacher can excuse a child who was sick.
 - **Offline attendance.** The register is kept on the device and sent when the internet is back.
-- **Report cards** as PDFs, with 4 mark levels that the school sets.
+- **Report cards** as PDFs, with marks, levels, attendance, homework, comments and progress since the last term. The school sets the 4 mark levels.
 - **Quick setup.** Add a child and parent in one form, or import a whole school from Excel.
 - **Safe logins** with one-time first passwords, a limit on wrong tries, and 2-step verification.
-- **Fees** with receipts, statements and M-Pesa (Safaricom's test sandbox for now).
+- **Fees** with official receipts, detailed statements and M-Pesa (Safaricom's test sandbox for now).
 - **AI homework helper** that is told to give hints, not answers. The parent must allow it, and the school sees worrying messages.
 
 <img src="docs/homework-helper.png" alt="A child asking the homework helper for a hint" width="300">
@@ -119,6 +119,10 @@ python manage.py migrate
 cd ..\frontend
 npm install
 ```
+
+### The school's logo and details
+
+In **School Settings**, add the school's name, address, motto and logo. Receipts, fee statements and report cards all use them. Under **How to pay fees**, write the bank details that statements should show.
 
 ## Accounts and logins
 
@@ -228,7 +232,8 @@ school-system/
 ├── backend/
 │   ├── config/        settings and main addresses
 │   ├── accounts/      users, roles, logins and 2-step verification
-│   ├── school/        learners, classes, subjects, terms, notices, Excel import
+│   ├── school/        learners, classes, subjects, terms, notices, Excel import,
+│   │                  and the look of the PDFs (pdf.py)
 │   ├── students/      the child's PIN and login
 │   ├── attendance/    registers
 │   ├── assignments/   homework, handing in and marking

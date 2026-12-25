@@ -36,11 +36,13 @@ def accounts_for(learners):
 def ledger(learner):
     """Every charge and payment in order, with the balance after each."""
     entries = [
-        {"date": c.created_at, "text": f"{c.name}, {c.term}", "amount": c.amount, "payment": None}
+        {"date": c.created_at, "text": f"{c.name}, {c.term}", "amount": c.amount, "payment": None,
+         "receipt": "", "is_test": False}
         for c in learner.charges.select_related("term")
     ] + [
         {
             "date": p.paid_at, "amount": -p.amount, "payment": p.id,
+            "receipt": p.receipt_number, "is_test": p.is_test,
             "text": " ".join(x for x in (p.get_method_display(), "payment", p.reference) if x),
         }
         for p in Payment.counted().filter(learner=learner)

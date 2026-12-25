@@ -427,3 +427,10 @@ dialog > p { margin-bottom: 12px; }
 .secret { font-size: 17px; font-weight: 700; letter-spacing: 1px; overflow-wrap: anywhere; user-select: all; }
 .recovery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; padding: 14px 16px; border-radius: 10px; background: #f0f4fc; font-size: 17px; font-weight: 700; user-select: all; }
 .button-link { padding: 12px 16px; text-align: center; text-decoration: none; }
+
+/* School logo */
+.logo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.logo-row > div { flex: 1; min-width: 220px; display: grid; gap: 8px; }
+.logo-row img, .logo-empty { width: 92px; height: 92px; border: 1px solid var(--line); border-radius: 10px; object-fit: contain; }
+.logo-empty { display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+.file-button.off { opacity: 0.6; }

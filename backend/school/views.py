@@ -2,7 +2,7 @@ from base64 import b64encode
 
 from django.db import transaction
 from django.db.models import Count, ProtectedError, Q
-from django.http import HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.utils import timezone
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -22,6 +22,7 @@ from attendance.stats import parent_summary, school_today, teacher_today
 
 from . import excel
 from .enrol import new_parent, usernames
+from .logo import clean_logo
 from .models import (
     Classroom,
     Guardianship,
@@ -69,6 +70,31 @@ class SchoolView(RetrieveUpdateAPIView):
 
     def get_object(self):
         return School.get()
+
+
+class LogoView(APIView):
+    """The school's logo, for the documents."""
+
+    permission_classes = [RolePermission]
+    read_roles = write_roles = ("admin",)
+
+    def get(self, request):
+        school = School.get()
+        if not school.logo:
+            raise Http404
+        return FileResponse(school.logo.open("rb"), content_type="image/png")
+
+    def post(self, request):
+        picture = clean_logo(request.FILES.get("logo"))
+        school = School.get()
+        school.logo.delete(save=False)
+        school.logo.save("logo.png", picture)
+        return Response(SchoolSerializer(school).data)
+
+    def delete(self, request):
+        school = School.get()
+        school.logo.delete()
+        return Response(SchoolSerializer(school).data)
 
 
 class TermViewSet(SchoolViewSet):

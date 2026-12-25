@@ -29,9 +29,14 @@ def check_not_taken(serializer, message, **lookup):
 
 
 class SchoolSerializer(serializers.ModelSerializer):
+    has_logo = serializers.SerializerMethodField()
+
     class Meta:
         model = School
-        fields = ("name", "phone", "email", "address")
+        fields = ("name", "phone", "email", "address", "motto", "payment_details", "has_logo")
+
+    def get_has_logo(self, school):
+        return bool(school.logo)
 
 
 class TermSerializer(serializers.ModelSerializer):

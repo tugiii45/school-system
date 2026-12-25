@@ -4,6 +4,7 @@ import { FormModal } from "../Modal";
 import type { School, Term } from "../types";
 import { formatDate, useApi } from "../useApi";
 import Levels from "./Levels";
+import Logo from "./Logo";
 import Subjects from "./Subjects";
 
 export default function Settings({ onRename }: { onRename: (name: string) => void }) {
@@ -39,8 +40,11 @@ export default function Settings({ onRename }: { onRename: (name: string) => voi
             <dt>Phone</dt><dd>{school.data.phone || "Not set"}</dd>
             <dt>Email</dt><dd>{school.data.email || "Not set"}</dd>
             <dt>Address</dt><dd>{school.data.address || "Not set"}</dd>
+            <dt>Motto</dt><dd>{school.data.motto || "Not set"}</dd>
+            <dt>How to pay fees</dt><dd className="notice-body">{school.data.payment_details || "Not set"}</dd>
           </dl>
         )}
+        {school.data && <Logo hasLogo={school.data.has_logo} onChange={school.reload} />}
       </section>
 
       <section className="card">
@@ -75,6 +79,11 @@ export default function Settings({ onRename }: { onRename: (name: string) => voi
           <label>Phone<input name="phone" type="tel" defaultValue={school.data.phone} maxLength={20} /></label>
           <label>Email<input name="email" type="email" defaultValue={school.data.email} /></label>
           <label>Address<input name="address" defaultValue={school.data.address} maxLength={200} /></label>
+          <label className="wide">Motto<input name="motto" defaultValue={school.data.motto} maxLength={120} /></label>
+          <label className="wide">How to pay fees
+            <textarea name="payment_details" rows={4} maxLength={400} defaultValue={school.data.payment_details} placeholder={"Bank: ...\nAccount name: ...\nAccount number: ..."} />
+            <small className="muted">One line each. Fee statements show this to parents who have a balance.</small>
+          </label>
         </FormModal>
       )}
       {editing && (

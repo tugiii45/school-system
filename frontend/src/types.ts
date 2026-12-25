@@ -80,7 +80,15 @@ export type Notice = {
   created_at: string;
 };
 
-export type School = { name: string; phone: string; email: string; address: string };
+export type School = {
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  motto: string;
+  payment_details: string;
+  has_logo: boolean;
+};
 
 export type Term = {
   id: number;

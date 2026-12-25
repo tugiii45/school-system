@@ -144,6 +144,24 @@ class FeeTests(APITestCase):
             self.assertEqual(self.call(self.parent, "get", path).status_code, code, path)
         self.assertEqual(self.pay(learner=self.brian).status_code, 404)
 
+    def test_every_kind_of_document_opens(self):
+        self.call(self.bursar, "get", "accounts/")
+        empty = self.call(self.bursar, "get", f"accounts/{self.amina.id}/pdf/")
+        self.assertEqual(empty.status_code, 200)
+        self.bill()
+        cash = self.record().data["id"]
+        self.record(amount=50000)  # paid in advance
+        self.paybill(account="WRONG")
+        School.objects.update(payment_details="Bank: Example <Bank>\n\nAccount: 123", motto="A & B")
+        self.call(self.bursar, "post", f"payments/{cash}/reverse/", {"reason": "Wrong amount"})
+        self.assertIsNotNone(Payment.objects.get(pk=cash).reversed_at)
+        for payment in Payment.objects.all():
+            res = self.call(self.bursar, "get", f"payments/{payment.id}/pdf/")
+            self.assertEqual(res.content[:5], b"%PDF-", payment)
+        for learner in (self.amina, self.brian):
+            res = self.call(self.bursar, "get", f"accounts/{learner.id}/pdf/")
+            self.assertEqual(res.content[:5], b"%PDF-")
+
     # The M-Pesa prompt
 
     def pay(self, user=None, learner=None, amount=500, phone="0712 345 678", answer=None):

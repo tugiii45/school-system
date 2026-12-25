@@ -8,6 +8,7 @@ from school.models import Classroom, Guardianship, Learner, School, Subject, Sub
 
 from .calc import share_by_level, whole
 from .models import Exam, Mark, MarkSheet
+from .report import rooms_in
 
 
 class ResultTests(APITestCase):
@@ -185,6 +186,13 @@ class ResultTests(APITestCase):
         self.assertEqual(self.call(self.teacher, "get", path).content[:5], b"%PDF-")
         self.assertEqual(self.call(self.maths_teacher, "get", path).status_code, 400)
         self.assertEqual(self.class_results(self.maths_teacher).status_code, 400)
+
+    def test_old_report_card_keeps_the_old_class(self):
+        self.save(self.teacher, {self.amina: 70})
+        self.amina.classroom = Classroom.objects.create(school=School.get(), grade=9, stream="New")
+        self.amina.save()
+        self.assertEqual(rooms_in([self.amina], self.term), {self.amina.id: self.room})
+        self.assertEqual(self.report(self.admin, self.amina), 200)
 
     def test_comments(self):
         def comment(user, words):
