@@ -53,6 +53,7 @@ export default function Reminders({ learners, onClose }: { learners: number[]; o
           {plan.example && <p className="answer">{plan.example}</p>}
           {left?.map((text) => <p key={String(text)} className="muted">{text}</p>)}
           {plan.mode === "practice" && plan.messages > 0 && <p className="warning">Practice mode: no real SMS will be sent.</p>}
+          {plan.mode === "sandbox" && plan.messages > 0 && <p className="warning">Sandbox: these go to the pretend phone, not to parents.</p>}
           {plan.mode === "test" && plan.messages > 0 && <p className="warning">Test mode: these go to the test phone, not to parents.</p>}
         </>
       )}

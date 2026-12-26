@@ -189,10 +189,13 @@ OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "").strip() or "qwen3.5:4b"
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "").strip() or "claude-haiku-5-5"
 
-# SMS: practice (only saved in the app) or mobilesasa. See sms/services.py.
+# SMS: practice (only saved in the app), africastalking or mobilesasa. See sms/services.py.
 SMS_SERVICE = os.environ.get("SMS_SERVICE", "").strip().lower() or "practice"
 MOBILESASA_TOKEN = os.environ.get("MOBILESASA_TOKEN", "").strip()
 MOBILESASA_SENDER = os.environ.get("MOBILESASA_SENDER", "").strip() or "MOBILESASA"
+AT_USERNAME = os.environ.get("AT_USERNAME", "").strip() or "sandbox"
+AT_API_KEY = os.environ.get("AT_API_KEY", "").strip()
+AT_SENDER = os.environ.get("AT_SENDER", "").strip()
 # While this has a number, every real SMS goes to it and never to a parent.
 SMS_TEST_NUMBER = os.environ.get("SMS_TEST_NUMBER", "").strip()
 SMS_TEST_LIMIT = 5  # real SMS a day while testing

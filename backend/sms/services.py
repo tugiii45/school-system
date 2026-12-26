@@ -11,16 +11,19 @@ from django.utils import timezone
 from school.enrol import clean_phone
 
 from .models import SmsMessage
-from .provider import SmsProblem, send
+from .provider import COMPANIES, SmsProblem, in_sandbox, send
 
 
 def mode():
-    """practice: only saved here. test: all go to one phone. live: go to the parents.
+    """practice: only saved here. sandbox: shown on a pretend phone on the company's website.
 
+    test: all go to one real phone. live: go to the parents.
     blocked: real sending is chosen, but nobody has said to which phones. Nothing is sent.
     """
-    if settings.SMS_SERVICE != "mobilesasa":
+    if settings.SMS_SERVICE not in COMPANIES:
         return "practice"
+    if in_sandbox():
+        return "sandbox"
     if settings.SMS_TEST_NUMBER:
         # A mistyped number must never mean "send to everyone".
         return "test" if clean_phone(settings.SMS_TEST_NUMBER) else "blocked"
@@ -98,6 +101,10 @@ def hand_over(message, text):
         raise SmsProblem(
             "Real sending is not set up. Put a correct SMS_TEST_NUMBER in backend/.env.", stop=True)
     phone = message.phone
+    if now == "sandbox":
+        # Free, and no real phone gets it. So it is not counted as a real SMS.
+        phone = clean_phone(settings.SMS_TEST_NUMBER) or phone
+        return {"sent_to": phone, "reference": send(phone, text), "status": "practice"}
     if now == "test":
         phone = clean_phone(settings.SMS_TEST_NUMBER)
         today = SmsMessage.objects.filter(

@@ -15,6 +15,9 @@ const colours = { waiting: "amber", sending: "amber", practice: "purple", sent: 
 
 function modeText(s: SmsSettings) {
   if (s.mode === "practice") return "Practice mode. Messages are saved here, but no real SMS is sent.";
+  if (s.mode === "sandbox") {
+    return `Sandbox. Messages go to the pretend phone on the Africa's Talking website${s.test_number && ` (${s.test_number})`}. No real phone gets one.`;
+  }
   if (s.mode === "test") return `Test mode. Every real SMS goes to ${s.test_number}, and never to a parent. At most ${s.test_limit} a day.`;
   if (s.mode === "live") return "Live. Messages go to real parents.";
   return "Nothing can be sent yet. Put a correct SMS_TEST_NUMBER in backend/.env, then restart Django.";
@@ -103,7 +106,7 @@ export default function Sms() {
               </div>
               <p className="wrap">{m.text}</p>
               {m.problem && <p className="text-red">{m.problem}</p>}
-              {m.sent_to && m.sent_to !== m.phone && <small className="muted">Test mode: went to {m.sent_to}</small>}
+              {m.sent_to && m.sent_to !== m.phone && <small className="muted">{m.status === "practice" ? "Sandbox" : "Test mode"}: went to {m.sent_to}</small>}
             </li>
           ))}
         </ul>

@@ -416,7 +416,7 @@ export type SmsSettings = {
   payment: boolean;
   reminder: boolean;
   reset: boolean;
-  mode: "practice" | "test" | "live" | "blocked";
+  mode: "practice" | "sandbox" | "test" | "live" | "blocked";
   test_number: string;
   test_limit: number;
   sent_this_month: number;

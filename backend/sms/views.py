@@ -58,7 +58,7 @@ class SettingsView(APIView):
         return Response({
             **SmsSettingsSerializer(SmsSettings.get()).data,
             "mode": mode,
-            "test_number": clean_phone(settings.SMS_TEST_NUMBER) if mode == "test" else "",
+            "test_number": clean_phone(settings.SMS_TEST_NUMBER) if mode in ("test", "sandbox") else "",
             "test_limit": settings.SMS_TEST_LIMIT,
             "sent_this_month": sum(m.parts for m in sent.only("text")),
         })

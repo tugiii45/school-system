@@ -14,7 +14,7 @@ class Command(BaseCommand):
         if mode == "practice":
             self.stdout.write(
                 "Practice mode: messages are only saved in the app. For real ones, put "
-                "SMS_SERVICE=mobilesasa and your token in backend/.env.")
+                "SMS_SERVICE=africastalking or SMS_SERVICE=mobilesasa in backend/.env.")
             return
         if mode == "blocked":
             raise CommandError(
@@ -25,11 +25,20 @@ class Command(BaseCommand):
                 "Live: messages go to real parents. Set SMS_TEST_NUMBER to send a test."))
             return
         phone = clean_phone(settings.SMS_TEST_NUMBER)
-        self.stdout.write(f"Test mode: every SMS goes to {phone}. Sending one now...")
+        if not phone:
+            raise CommandError(
+                "Put the number of the pretend phone in SMS_TEST_NUMBER in backend/.env, "
+                "for example SMS_TEST_NUMBER=0712345678.")
+        sandbox = mode == "sandbox"
+        self.stdout.write(
+            f"Sandbox: sending one to the pretend phone {phone}..." if sandbox
+            else f"Test mode: every SMS goes to {phone}. Sending one now...")
         name = services.plain(School.get().name)
         try:
             reference = provider.send(phone, f"{name}: this is a test. Your SMS settings work.")
         except provider.SmsProblem as problem:
             raise CommandError(str(problem))
         self.stdout.write(self.style.SUCCESS(
-            f"Mobile Sasa accepted it ({reference}). It should reach your phone in a minute."))
+            f"{provider.company()} accepted it ({reference}). " + (
+                "Look at the simulator on their website." if sandbox
+                else "It should reach your phone in a minute.")))

@@ -182,8 +182,10 @@ HELPER_AI=practice
 OLLAMA_MODEL=qwen3.5:4b
 ANTHROPIC_API_KEY=
 
-# SMS: practice or mobilesasa
+# SMS: practice, africastalking or mobilesasa
 SMS_SERVICE=practice
+AT_USERNAME=sandbox
+AT_API_KEY=
 MOBILESASA_TOKEN=
 SMS_TEST_NUMBER=
 ```
@@ -214,10 +216,13 @@ python manage.py check_helper
 | `backend/.env` | What happens |
 |---|---|
 | `SMS_SERVICE=practice` | Messages are only saved on the **SMS** page. Password codes appear in the Django window |
+| `SMS_SERVICE=africastalking` and `AT_USERNAME=sandbox` | Free. Messages show on the pretend phone (the simulator) on their website. Open it with the number in `SMS_TEST_NUMBER` |
 | `SMS_SERVICE=mobilesasa` and `SMS_TEST_NUMBER=07...` | Real SMS, but all go to that one phone, and at most 5 a day |
 | `SMS_SERVICE=mobilesasa`, no `SMS_TEST_NUMBER`, and `SMS_LIVE=yes` | Real SMS to real parents. Only for launch |
 
-Get the token from [Mobile Sasa](https://account.mobilesasa.com), then run `python manage.py check_sms`. When your own sender name is approved, add it as `MOBILESASA_SENDER`.
+For live sending with Africa's Talking, use your own app's username and key, and the same `SMS_TEST_NUMBER` and `SMS_LIVE` rules as Mobile Sasa.
+
+Get the key from [Africa's Talking](https://account.africastalking.com) or the token from [Mobile Sasa](https://account.mobilesasa.com), then run `python manage.py check_sms`. When your own sender name is approved, add it as `AT_SENDER` or `MOBILESASA_SENDER`.
 
 The administrator switches each kind of message on or off on the **SMS** page. The bursar sends fee reminders from **Arrears**.
 
@@ -310,7 +315,7 @@ school-system/
 - [ ] Make daily backups, and test restoring one
 - [ ] Host it with HTTPS (offline attendance on phones needs it)
 - [ ] Get Safaricom's approval for the school's own Paybill
-- [ ] Get a sender name for SMS, ask Mobile Sasa for full access, then set `SMS_LIVE=yes`
+- [ ] Get a sender name for SMS, ask the SMS company for full access, then set `SMS_LIVE=yes`
 - [ ] Choose the AI service for real use, or switch the helper off
 - [ ] Have the school check the consent wording and data protection rules, including SMS
 - [ ] Test on real phones and weak internet

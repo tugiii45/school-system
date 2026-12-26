@@ -1,9 +1,11 @@
 from datetime import timedelta
+from io import StringIO
 from unittest.mock import patch
 
 import pyotp
 import requests
 from django.core.cache import cache
+from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -20,9 +22,11 @@ from .models import SmsMessage, SmsSettings
 PRACTICE = {
     "SMS_SERVICE": "practice", "SMS_TEST_NUMBER": "", "SMS_LIVE": False, "SMS_TEST_LIMIT": 5,
     "MOBILESASA_TOKEN": "", "MOBILESASA_SENDER": "MOBILESASA", "MPESA_ENV": "sandbox",
+    "AT_USERNAME": "sandbox", "AT_API_KEY": "", "AT_SENDER": "",
 }
 TEST = {"SMS_SERVICE": "mobilesasa", "SMS_TEST_NUMBER": "+254 700 111 222", "MOBILESASA_TOKEN": "t"}
 LIVE = {"SMS_SERVICE": "mobilesasa", "SMS_LIVE": True, "MOBILESASA_TOKEN": "t"}
+SANDBOX = {"SMS_SERVICE": "africastalking", "AT_API_KEY": "k"}
 
 
 class NowThread:
@@ -313,6 +317,86 @@ class SendingTests(SmsCase):
         self.assertNotIn("t", [v for v in data.values()])
         self.assertEqual(len(self.call(self.admin, "get", "sms/messages/?search=0712000002 amina").data), 1)
         self.assertEqual(len(self.call(self.admin, "get", "sms/messages/?status=failed").data), 0)
+
+
+def at_answer(code=101, status="Success", **more):
+    person = {"statusCode": code, "status": status, "messageId": "AT1", **more}
+    return Answer({"SMSMessageData": {"Message": "Sent to 1/1", "Recipients": [person]}}, 201)
+
+
+class AfricasTalkingTests(SmsCase):
+    def setUp(self):
+        super().setUp()
+        self.post.return_value = at_answer()
+
+    def address(self):
+        return self.post.call_args.args[0]
+
+    def form(self):
+        return self.post.call_args.kwargs["data"]
+
+    def test_sandbox_goes_to_the_pretend_phone_and_is_not_a_real_sms(self):
+        with override_settings(**{**SANDBOX, "SMS_TEST_NUMBER": "0700111222", "SMS_TEST_LIMIT": 1}):
+            self.register("absent")
+            data = self.call(self.admin, "get", "sms/settings/").data
+        self.assertEqual(self.address(), "https://api.sandbox.africastalking.com/version1/messaging")
+        self.assertEqual(self.post.call_count, 2)  # the daily limit is only for real SMS
+        self.assertEqual((self.form()["username"], self.form()["to"]), ("sandbox", "+254700111222"))
+        self.assertNotIn("from", self.form())
+        self.assertEqual(self.post.call_args.kwargs["headers"]["apiKey"], "k")
+        self.assertEqual([(r.status, r.sent_to, r.reference) for r in self.rows()],
+                         [("practice", "0700111222", "AT1")] * 2)
+        self.assertEqual((data["mode"], data["test_number"], data["sent_this_month"]), ("sandbox", "0700111222", 0))
+
+    def test_sandbox_without_a_number_uses_the_parents(self):
+        with override_settings(**SANDBOX):
+            self.register("absent")
+        self.assertEqual(self.form()["to"], "+254712000002")
+        self.assertIn(".sandbox.", self.address())
+
+    def test_live_username_follows_the_same_rules(self):
+        own = {**SANDBOX, "AT_USERNAME": "turevia", "AT_SENDER": "TUREVIA"}
+        with override_settings(**own):
+            self.assertEqual(services.mode(), "blocked")
+            self.register("absent")
+        self.post.assert_not_called()
+        with override_settings(**own, SMS_TEST_NUMBER="0700111222"):
+            self.assertEqual(services.mode(), "test")
+        SmsMessage.objects.all().delete()
+        with override_settings(**own, SMS_LIVE=True):
+            self.register("absent")
+        self.assertEqual(self.address(), "https://api.africastalking.com/version1/messaging")
+        self.assertEqual((self.form()["username"], self.form()["from"]), ("turevia", "TUREVIA"))
+        self.assertEqual([r.status for r in self.rows()], ["sent"] * 2)
+
+    def test_problems(self):
+        no_one = Answer({"SMSMessageData": {"Message": "InvalidSenderId", "Recipients": []}}, 201)
+        for answer, words, stop in (
+            (Answer(None, 401), "refused the key", True), (no_one, "sender name", True),
+            (at_answer(405, "InsufficientBalance"), "no SMS credit", True),
+            (at_answer(403, "InvalidPhoneNumber"), "InvalidPhoneNumber", False),
+            (Answer(None, 500), "error 500", False), (Answer({"SMSMessageData": "x"}), "error 200", False),
+        ):
+            self.post.return_value = answer
+            with override_settings(**SANDBOX), self.assertRaises(provider.SmsProblem) as found:
+                provider.send("0712000001", "x")
+            self.assertIn(words, str(found.exception))
+            self.assertEqual(found.exception.stop, stop)
+
+    def test_missing_key(self):
+        with override_settings(**{**SANDBOX, "AT_API_KEY": ""}):
+            self.register("absent")
+        self.post.assert_not_called()
+        self.assertIn("AT_API_KEY", self.rows()[0].problem)
+
+    def test_check_sms(self):
+        out = StringIO()
+        with override_settings(**SANDBOX), self.assertRaisesMessage(CommandError, "SMS_TEST_NUMBER"):
+            call_command("check_sms", stdout=out)
+        with override_settings(**SANDBOX, SMS_TEST_NUMBER="0700111222"):
+            call_command("check_sms", stdout=out)
+        self.assertIn("simulator", out.getvalue())
+        self.assertNotIn("k)", out.getvalue())
 
 
 class TextTests(SimpleTestCase):
